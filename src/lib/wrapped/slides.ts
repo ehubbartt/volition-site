@@ -590,28 +590,19 @@ function clanSlides(d: WrappedData): Slide[] {
 			features: [{ t: 'moments', items: moments }]
 		});
 	}
-	// ── TCG: first to complete each set ──
+	// ── TCG: the first five to complete each set, and both ──
 	const firsts = clan.tcg?.firsts;
 	const sets = (firsts?.sets ?? []).filter((x) => x?.name);
 	if (sets.length) {
-		const line = (f: { name: string; at?: string } | null | undefined, done: number): string => {
-			if (!f) return 'Nobody yet — still up for grabs.';
-			const when = shortDate(f.at);
-			const others = done - 1;
-			return `${cap(who(f.name))}${when ? `, on ${when}` : ''}${others > 0 ? ` — ${int(others)} more ${others === 1 ? 'has' : 'have'} finished it since` : ''}.`;
-		};
-		const items = sets.map((x) => ({
-			icon: '🃏',
-			title: `First to complete ${x.name}`,
-			body: line(x.first, x.completed)
-		}));
-		if (sets.length > 1) {
-			items.push({
-				icon: '👑',
-				title: 'First to complete both',
-				body: line(firsts?.both?.first, firsts?.both?.completed ?? 0)
-			});
-		}
+		type Entry = { name: string; at?: string };
+		// Rows generated before the top-five lists existed only carry `first`.
+		const rows = (top: Entry[] | undefined, first: Entry | null | undefined) =>
+			(top?.length ? top : first ? [first] : [])
+				.slice(0, 5)
+				.map((e) => ({ name: who(e.name), value: shortDate(e.at) }));
+		const tcgBoards: Board[] = sets.map((x) => ({ label: x.name, rows: rows(x.top, x.first) }));
+		if (sets.length > 1) tcgBoards.push({ label: 'Both sets', rows: rows(firsts?.both?.top, firsts?.both?.first) });
+		const shown = tcgBoards.filter((b) => b.rows.length);
 		out.push({
 			...base,
 			id: 'clan-tcg-firsts',
@@ -619,8 +610,9 @@ function clanSlides(d: WrappedData): Slide[] {
 			fx: 'cards',
 			kicker: 'Every card. Every finish.',
 			title: 'First to finish the sets',
-			features: [{ t: 'moments', items }],
-			note: 'A set is complete with every card in every finish it comes in.'
+			lines: shown.length ? [] : ['Nobody has completed a set yet — still up for grabs.'],
+			features: shown.length ? [{ t: 'boards', boards: shown }] : [],
+			note: 'The first five to complete each set: every card in every finish it comes in.'
 		});
 	}
 	return out;

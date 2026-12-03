@@ -15,8 +15,9 @@
 -- missing (the latest of their first pulls). "Both" is the later of their two set times.
 -- Reads vs_pack_open_cards, so a card obtained any other way than opening a pack does not
 -- count. Lands under data.tcg.firsts on the 'clan' row:
---   { "sets": [ { "set": 1, "name", "slots", "completed", "first": { "name", "at" } | null }, … ],
---     "both": { "completed", "first": { "name", "at" } | null } }
+--   { "sets": [ { "set": 1, "name", "slots", "completed", "first": { "name", "at" } | null,
+--                 "top": [ { "name", "at" } × up to 5, earliest first ] }, … ],
+--     "both": { "completed", "first": { "name", "at" } | null, "top": [ … ] } }
 --
 -- Called by the generate endpoint after vs_wrapped_generate. Apply by hand (idempotent).
 
@@ -73,14 +74,22 @@ begin
 				'first', (
 					select jsonb_build_object('name', w.name, 'at', d.at)
 					from done d join who w on w.id = d.user_id
-					where d.s = n.s order by d.at, w.name limit 1)
+					where d.s = n.s order by d.at, w.name limit 1),
+				'top', coalesce((
+					select jsonb_agg(jsonb_build_object('name', t.name, 'at', t.at) order by t.at, t.name)
+					from (select w.name, d.at from done d join who w on w.id = d.user_id
+					      where d.s = n.s order by d.at, w.name limit 5) t), '[]'::jsonb)
 			) order by n.s) from need n), '[]'::jsonb),
 		'both', jsonb_build_object(
 			'completed', (select count(*) from both_done),
 			'first', (
 				select jsonb_build_object('name', w.name, 'at', b.at)
 				from both_done b join who w on w.id = b.user_id
-				order by b.at, w.name limit 1))
+				order by b.at, w.name limit 1),
+			'top', coalesce((
+				select jsonb_agg(jsonb_build_object('name', t.name, 'at', t.at) order by t.at, t.name)
+				from (select w.name, b.at from both_done b join who w on w.id = b.user_id
+				      order by b.at, w.name limit 5) t), '[]'::jsonb))
 	) into v;
 
 	update vs_wrapped_snapshots

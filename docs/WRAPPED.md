@@ -67,8 +67,9 @@ editor and call the endpoint with `&skipDb=1` for the WOM step.
 
 ### TCG set firsts
 
-The clan row's `tcg.firsts` says who completed each of the first two TCG sets first, and who
-completed both first. A **set** is a released, non-elemental pack; the two used are the two
+The clan row's `tcg.firsts` lists the first five members to complete each of the first two TCG
+sets, and the first five to complete both (`top`, earliest first; `first` is the winner). The
+slide shows them as tabs. A **set** is a released, non-elemental pack; the two used are the two
 that were opened earliest. **Complete** is every card in every finish it can roll (the Collection
 tab's 100%). The generate step works out the required `(card, finish)` slots with
 `possibleFinishes` (`tcgSetSlots` in `wrappedGenerate.ts`) and passes them to

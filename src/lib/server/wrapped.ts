@@ -120,8 +120,20 @@ export interface WrappedClan {
 		firstSr?: { name: string; card: string; at?: string } | null;
 		/** Who completed each of the first two sets (every card in every finish) first. */
 		firsts?: {
-			sets?: { set: number; name: string; slots: number; completed: number; first: { name: string; at?: string } | null }[];
-			both?: { completed: number; first: { name: string; at?: string } | null };
+			sets?: {
+				set: number;
+				name: string;
+				slots: number;
+				completed: number;
+				first: { name: string; at?: string } | null;
+				/** The first five to complete it, earliest first. */
+				top?: { name: string; at?: string }[];
+			}[];
+			both?: {
+				completed: number;
+				first: { name: string; at?: string } | null;
+				top?: { name: string; at?: string }[];
+			};
 		};
 	};
 	events?: {
