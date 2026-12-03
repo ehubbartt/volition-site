@@ -72,15 +72,17 @@
 		try {
 			const raw = localStorage.getItem(cacheKey(member));
 			if (!raw) return null;
-			const hit = JSON.parse(raw) as { stamp: string; data: WrappedData };
-			return hit.stamp === stamp && hit.data?.year === year ? hit.data : null;
+			const hit = JSON.parse(raw) as { data: WrappedData };
+			// The payload carries the stamp of the rows it was built from; it is only good
+			// while that is still the newest one.
+			return hit.data?.stamp === stamp && hit.data?.year === year ? hit.data : null;
 		} catch {
 			return null;
 		}
 	}
 	function writeCache(member: string | null, data: WrappedData) {
 		try {
-			localStorage.setItem(cacheKey(member), JSON.stringify({ stamp, data }));
+			localStorage.setItem(cacheKey(member), JSON.stringify({ data }));
 		} catch {
 			// Private mode / quota — nothing to do, the next open fetches again.
 		}

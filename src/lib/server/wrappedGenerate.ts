@@ -13,6 +13,7 @@
 // Safe to re-run at any time — step 1 replaces the year, steps 2 and 3 overwrite their own keys.
 
 import { db } from './db';
+import { bustMicroCache } from './microCache';
 import { womGet } from './womClient';
 import { possibleFinishes, type PackFinishConfig } from '$lib/cards/finishVariants';
 
@@ -160,6 +161,17 @@ export async function generateWrapped(year: number, opts: { skipDb?: boolean } =
 	}
 
 	const tcgFirsts = await applyTcgFirsts(year, to);
+
+	// Steps 2 and 3 edited the clan row after step 1 stamped it. Stamp it again now that
+	// everything is in, and drop this server's cached copy: the stamp is what browsers key
+	// their saved Wrapped on, so a copy fetched mid-generation is discarded, not kept.
+	const { error: stampErr } = await sb
+		.from('vs_wrapped_snapshots')
+		.update({ generated_at: new Date().toISOString() })
+		.eq('year', year)
+		.eq('discord_id', 'clan');
+	if (stampErr) console.error('[wrapped] final stamp failed:', stampErr.message);
+	bustMicroCache('wrapped:');
 
 	return { year, from, to, members, wom, tcgFirsts, dbError, ms: Date.now() - started };
 }

@@ -166,6 +166,12 @@ export interface WrappedData {
 	clan: WrappedClan | null;
 	/** An admin looking at someone else's Wrapped (?member=). */
 	viewingOther: boolean;
+	/**
+	 * generated_at of the clan row THIS payload was built from. The browser keeps a payload
+	 * only while this matches the newest stamp the home page reports, so a response built
+	 * from a briefly-cached older row can never be kept as if it were current.
+	 */
+	stamp: string;
 }
 
 type SnapshotRow = { name: string | null; in_clan: boolean | null; data: unknown };
@@ -194,17 +200,17 @@ export function latestWrapped(): Promise<{ year: number; stamp: string } | null>
 	});
 }
 
-function clanRow(year: number): Promise<{ data: Json } | null> {
+function clanRow(year: number): Promise<{ data: Json; stamp: string } | null> {
 	return microCached(`wrapped:clan:${year}`, 60_000, async () => {
 		const { data, error } = await db()
 			.from('vs_wrapped_snapshots')
-			.select('data')
+			.select('data, generated_at')
 			.eq('year', year)
 			.eq('discord_id', 'clan')
 			.maybeSingle();
 		if (error) throw new Error(error.message);
 		const d = obj(data?.data);
-		return d ? { data: d } : null;
+		return d ? { data: d, stamp: String(data?.generated_at ?? '') } : null;
 	});
 }
 
@@ -244,7 +250,8 @@ export async function buildWrappedData(
 		yearOver: false,
 		member: null,
 		clan: null,
-		viewingOther: false
+		viewingOther: false,
+		stamp: ''
 	};
 
 	const latest = (await latestWrapped())?.year ?? null;
@@ -299,6 +306,7 @@ export async function buildWrappedData(
 		yearOver: to !== null && new Date(to).getTime() >= Date.UTC(year + 1, 0, 1) - 60_000,
 		member,
 		clan: (clan?.data as WrappedClan | undefined) ?? null,
-		viewingOther: other !== null
+		viewingOther: other !== null,
+		stamp: clan?.stamp ?? ''
 	};
 }
