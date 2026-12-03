@@ -74,7 +74,8 @@ tab's 100%). The generate step works out the required `(card, finish)` slots wit
 `possibleFinishes` (`tcgSetSlots` in `wrappedGenerate.ts`) and passes them to
 `vs_wrapped_apply_tcg_firsts` (`db/functions/vs_wrapped_tcg_firsts.sql`), which reads
 `vs_pack_open_cards`: a member's time for a set is when they pulled their last missing slot.
-Only pack pulls count. The generate result reports the sets it used under `tcgFirsts`.
+Only pack pulls count. Testers who had the cards before release are left out by RSN
+(`TCG_FIRSTS_EXCLUDED_RSNS` in `wrappedGenerate.ts`). The generate result reports the sets it used under `tcgFirsts`.
 
 ## The functions (`db/functions/`, applied by hand)
 

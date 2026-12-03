@@ -82,6 +82,10 @@ async function tcgSetSlots(): Promise<{
 	return { names, slots };
 }
 
+// Members left out of the set firsts entirely: testers who had the cards before release.
+// Matched on RSN, ignoring case.
+const TCG_FIRSTS_EXCLUDED_RSNS = ['First Tom'];
+
 async function applyTcgFirsts(year: number, to: string): Promise<WrappedGenerateResult['tcgFirsts']> {
 	try {
 		const { names, slots } = await tcgSetSlots();
@@ -90,7 +94,8 @@ async function applyTcgFirsts(year: number, to: string): Promise<WrappedGenerate
 			p_year: year,
 			p_slots: slots,
 			p_names: names,
-			p_to: to
+			p_to: to,
+			p_exclude: TCG_FIRSTS_EXCLUDED_RSNS
 		});
 		if (error) return { error: error.message };
 		return {

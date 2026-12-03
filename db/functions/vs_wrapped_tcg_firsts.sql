@@ -8,6 +8,8 @@
 --   p_slots  [{ "set": 1, "card": "<vs_cards.id>", "finish": "holo" }, …]  every required slot
 --   p_names  { "1": "<pack name>", "2": "<pack name>" }
 --   p_to     the year's cut-off (pulls after it are ignored)
+--   p_exclude  ["<rsn>", …]  members who must not appear at all — testers who had the
+--              cards before release (matched on RSN, ignoring case)
 --
 -- A member's completion time for a set is the moment they pulled the LAST slot they were
 -- missing (the latest of their first pulls). "Both" is the later of their two set times.
@@ -18,8 +20,11 @@
 --
 -- Called by the generate endpoint after vs_wrapped_generate. Apply by hand (idempotent).
 
+-- The first version took four arguments; drop it so the two can't be confused.
+drop function if exists vs_wrapped_apply_tcg_firsts(integer, jsonb, jsonb, timestamptz);
+
 create or replace function vs_wrapped_apply_tcg_firsts(
-	p_year integer, p_slots jsonb, p_names jsonb, p_to timestamptz)
+	p_year integer, p_slots jsonb, p_names jsonb, p_to timestamptz, p_exclude jsonb default '[]'::jsonb)
 returns jsonb
 language plpgsql
 as $$
@@ -31,12 +36,17 @@ begin
 		from jsonb_array_elements(p_slots) x
 	),
 	need as (select s, count(*)::int as n from slots group by s),
+	excluded as (
+		select u.id from vs_users u
+		where lower(u.rsn) in (select lower(x) from jsonb_array_elements_text(coalesce(p_exclude, '[]'::jsonb)) x)
+	),
 	-- When each member first pulled each required slot.
 	firsts as (
 		select c.user_id, sl.s, sl.card_id, sl.finish, min(c.pulled_at) as t
 		from vs_pack_open_cards c
 		join slots sl on sl.card_id = c.card_id::text and sl.finish = coalesce(c.finish, 'normal')
 		where c.pulled_at < p_to and c.user_id is not null
+		  and c.user_id not in (select id from excluded)
 		group by 1, 2, 3, 4
 	),
 	done as (
@@ -81,5 +91,5 @@ begin
 end;
 $$;
 
-revoke execute on function vs_wrapped_apply_tcg_firsts(integer, jsonb, jsonb, timestamptz) from public, anon, authenticated;
-grant execute on function vs_wrapped_apply_tcg_firsts(integer, jsonb, jsonb, timestamptz) to service_role;
+revoke execute on function vs_wrapped_apply_tcg_firsts(integer, jsonb, jsonb, timestamptz, jsonb) from public, anon, authenticated;
+grant execute on function vs_wrapped_apply_tcg_firsts(integer, jsonb, jsonb, timestamptz, jsonb) to service_role;
