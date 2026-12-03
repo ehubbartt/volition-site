@@ -1,7 +1,28 @@
 # Volition Wrapped — data and queries
 
-A yearly recap, clan-wide and per member, in the style of Spotify Wrapped. **Queries only so
-far** — there is no page yet. This doc is the map of what the database can answer.
+A yearly recap, clan-wide and per member, in the style of Spotify Wrapped. **Data only so
+far** — there is no page yet. This doc is the map of what the database can answer and how the
+year's numbers are pregenerated.
+
+## Pregeneration (what the page will read)
+
+Ranking a member means counting every source for **every** member, so it is done once into
+`vs_wrapped_snapshots` (`db/scripts/wrapped_snapshots.sql`), never per page load. One row per
+`(year, discord_id)` with the member's finished Wrapped in `data` (`{ from, to, stats, highlights }`),
+`name` (an RSN from any source beats a Discord/voice name) and `in_clan` (has a `players` row —
+members who left still get a Wrapped). One extra row, `discord_id = 'clan'`, holds
+`vs_wrapped_clan()` plus `stats.ehb` / `stats.xp` `{ total, members, top }`.
+
+**Generate:** `POST /api/admin/wrapped/generate?year=2026` (super admins; `wrappedGenerate.ts`) runs
+`vs_wrapped_generate(year)` — rebuilds the year's rows in one pass (`vs_wrapped_highlights_all` is
+the set-based twin of `vs_wrapped_member`'s highlights, with the same tie-breaks, so both always
+agree) — then fetches WiseOldMan's group gains for EHB and XP and merges them with
+`vs_wrapped_apply_wom(year, stat, gains)`: ranked over everyone WOM returned with a gain, matched to
+members by separator-folded RSN (site, roster, then leaver archive), a WOM-only member gets a row of
+their own, an unmatched name still counts toward totals and ranks. Re-runnable any time. While the
+year is running the window is "the year so far"; generate once after Jan 1 to freeze it.
+If step 1 outlives the API's statement timeout, run `select vs_wrapped_generate(2026);` in the SQL
+editor and call the endpoint with `&skipDb=1` for the WOM step.
 
 ## The functions (`db/functions/`, applied by hand)
 
@@ -38,12 +59,12 @@ site RSN → roster RSN → Discord name → last voice username → the id.
 | `lfg_parties` | `lfg_members` (distinct parties) | see `lfg_members.joined_at` |
 | `duel_wins` | `duel_notable` | **only duels of 100+ VP** are logged with a date |
 
-### WiseOldMan — not in the database
+### WiseOldMan — fetched at generation time
 
 EHB and XP gained come from WOM's group gains (`/groups/4765/gained?metric=ehb|overall&startDate=…&endDate=…`),
-which returns **every member in one call** (438 rows). Rank and share for a member are computed
-from that list in the site, the same way: sort by `gained`, rank = position, share = gained / sum.
-Matching a WOM name to a member uses the same separator-folded RSN key.
+which returns **every member in one call** (~438 rows). The generate step passes that list to
+`vs_wrapped_apply_wom`, which lands it as `stats.ehb` / `stats.xp` with the same
+`value / rank / members / total / share` shape as every other stat.
 
 ## Personal highlights (`vs_wrapped_member.highlights`)
 

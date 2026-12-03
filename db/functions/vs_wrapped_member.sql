@@ -204,14 +204,15 @@ select jsonb_build_object(
 		'voiceChannel', (
 			select jsonb_build_object('name', channel_name, 'minutes', sum(minutes_awarded))
 			from my_voice where channel_name is not null
-			group by channel_name order by sum(minutes_awarded) desc limit 1),
+			group by channel_name order by sum(minutes_awarded) desc, channel_name limit 1),
 		'voiceMonth', (
 			select jsonb_build_object('month', to_char(date_trunc('month', created_at), 'YYYY-MM'), 'minutes', sum(minutes_awarded))
-			from my_voice group by date_trunc('month', created_at) order by sum(minutes_awarded) desc limit 1),
+			from my_voice group by date_trunc('month', created_at)
+			order by sum(minutes_awarded) desc, date_trunc('month', created_at) limit 1),
 		'lfgBoss', (
 			select jsonb_build_object('boss', boss_key, 'parties', count(*))
 			from my_parties where boss_key is not null
-			group by boss_key order by count(*) desc limit 1),
+			group by boss_key order by count(*) desc, boss_key limit 1),
 		-- The clanmate they shared the most LFG parties with — kept even if they've since left.
 		-- Leaving deletes the roster row (players) and archives it in clan_leavers, so
 		-- `inClan` is "has a roster row" and a leaver's name + leave date come from the archive.
@@ -226,7 +227,7 @@ select jsonb_build_object(
 				select o.user_id::text as uid, count(distinct o.party_id) as parties
 				from lfg_members o join my_parties mp on mp.party_id = o.party_id
 				where o.user_id::text <> p_discord_id
-				group by 1 order by 2 desc limit 1
+				group by 1 order by 2 desc, 1 limit 1
 			) b
 			left join lateral (
 				select 1 as found, rsn from players where discord_id::text = b.uid limit 1) pl on true
@@ -242,7 +243,7 @@ select jsonb_build_object(
 			select jsonb_build_object('kind', drop_type, 'item', item_name, 'amount', amount, 'chance', chance_percent, 'at', "timestamp")
 			from lootcrate_rare_drops
 			where user_id::text = p_discord_id and "timestamp" >= p_from and "timestamp" < p_to
-			order by chance_percent asc nulls last limit 1),
+			order by chance_percent asc nulls last, "timestamp" limit 1),
 		'events', coalesce((
 			select jsonb_agg(jsonb_build_object('name', e.name, 'kind', e.kind, 'startsAt', e.starts_at) order by e.starts_at)
 			from vs_events e
