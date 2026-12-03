@@ -26,7 +26,7 @@ export const GET: RequestHandler = publicEndpoint(async (user, event) => {
 				microCached(`home:calendar:${admin}`, 15_000, () => loadCalendarItems(admin)),
 				buildStats(!!user),
 				// Newest generated Wrapped (null → no banner). Only for members allowed to
-				// open it (testers for now — see canSeeWrapped); a failed read
+				// open it (everyone, unless WRAPPED_ACCESS narrows it — see canSeeWrapped); a failed read
 				// (table not applied on this database yet) just hides the banner.
 				canSeeWrapped(user) ? latestWrapped().catch(() => null) : null
 			]);

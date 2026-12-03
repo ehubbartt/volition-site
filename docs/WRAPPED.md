@@ -29,10 +29,9 @@ if they left) → crates & duels → the member's **title** (from the stat they 
 `bestStat`) → clan totals → clan top-5 boards → moments → the screenshot card. A slide whose
 stat/highlight is missing is skipped; a member with no row gets the intro and the clan slides.
 
-**Access (testing):** `canSeeWrapped` in `src/lib/server/wrapped.ts` gates both the banner and
-`/api/wrapped` (403). Until it opens it allows one tester Discord id; set the `WRAPPED_ACCESS`
-env var to `all` to open it to every member, or to a comma-separated list of Discord ids to
-change the testers.
+**Access:** open to every signed-in member. `canSeeWrapped` in `src/lib/server/wrapped.ts` gates
+both the banner and `/api/wrapped` (403); set the `WRAPPED_ACCESS` env var to a comma-separated
+list of Discord ids to pull it back to testers (unset or `all` = everyone).
 
 The drops slide's footnote quotes the 100k floor — keep it in step with
 `vs_wrapped_min_drop_gp()`.
@@ -40,7 +39,7 @@ The drops slide's footnote quotes the 100k floor — keep it in step with
 **Admin preview:** on any member's profile (`/u/[rsn]`) admins get the same banner, opening
 *that member's* Wrapped exactly as they will see it. The profile load only returns the banner
 data to admins, and `/api/wrapped?member=` re-checks `isAdmin` — admins can preview others even
-while Wrapped is tester-only; their own still follows `canSeeWrapped`.
+if `WRAPPED_ACCESS` has narrowed it; their own still follows `canSeeWrapped`.
 
 To add a stat: add its key to `WRAPPED_STAT_KEYS` (server) and its entries to `TOTAL`, `LABEL`
 and `TITLES` in `slides.ts` (the `Record` types make the compiler list what's missing), then
