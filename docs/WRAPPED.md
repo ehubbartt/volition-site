@@ -49,7 +49,8 @@ Matching a WOM name to a member uses the same separator-folded RSN key.
 
 `biggestDrop`, `favouriteDrop` (most frequent tracked item), `rarestPull` (highest TCG rarity,
 earliest on ties, elemental excluded), `voiceChannel`, `voiceMonth`, `lfgBoss`, `lfgBuddy` (the
-clanmate sharing the most LFG parties), `biggestCrateWin` (lowest-chance logged roll), `events`
+clanmate sharing the most LFG parties — kept even if they left: `inClan` is false and `leftAt`
+is set, from `clan_leavers`, since leaving deletes the `players` row), `biggestCrateWin` (lowest-chance logged roll), `events`
 (the events they signed up for).
 
 ## Real-data notes (Dec 2026)

@@ -212,19 +212,32 @@ select jsonb_build_object(
 			select jsonb_build_object('boss', boss_key, 'parties', count(*))
 			from my_parties where boss_key is not null
 			group by boss_key order by count(*) desc limit 1),
-		-- The clanmate they shared the most LFG parties with.
+		-- The clanmate they shared the most LFG parties with — kept even if they've since left.
+		-- Leaving deletes the roster row (players) and archives it in clan_leavers, so
+		-- `inClan` is "has a roster row" and a leaver's name + leave date come from the archive.
 		'lfgBuddy', (
-			select jsonb_build_object('discordId', o.user_id::text,
-				'name', coalesce(
-					(select rsn from players where discord_id::text = o.user_id::text and rsn is not null limit 1),
-					(select coalesce(rsn, discord_username) from vs_users where discord_id::text = o.user_id::text limit 1),
-					(select username from voice_activity_log where user_id::text = o.user_id::text and username is not null
-					 order by created_at desc limit 1),
-					o.user_id::text),
-				'parties', count(distinct o.party_id))
-			from lfg_members o join my_parties mp on mp.party_id = o.party_id
-			where o.user_id::text <> p_discord_id
-			group by o.user_id order by count(distinct o.party_id) desc limit 1),
+			select jsonb_build_object(
+				'discordId', b.uid,
+				'name', coalesce(pl.rsn, cl.rsn, vu.name, vn.username, b.uid),
+				'parties', b.parties,
+				'inClan', pl.found is not null,
+				'leftAt', case when pl.found is null then cl.left_at end)
+			from (
+				select o.user_id::text as uid, count(distinct o.party_id) as parties
+				from lfg_members o join my_parties mp on mp.party_id = o.party_id
+				where o.user_id::text <> p_discord_id
+				group by 1 order by 2 desc limit 1
+			) b
+			left join lateral (
+				select 1 as found, rsn from players where discord_id::text = b.uid limit 1) pl on true
+			left join lateral (
+				select rsn, left_at from clan_leavers where discord_id::text = b.uid
+				order by left_at desc limit 1) cl on true
+			left join lateral (
+				select coalesce(rsn, discord_username) as name from vs_users where discord_id::text = b.uid limit 1) vu on true
+			left join lateral (
+				select username from voice_activity_log where user_id::text = b.uid and username is not null
+				order by created_at desc limit 1) vn on true),
 		'biggestCrateWin', (
 			select jsonb_build_object('kind', drop_type, 'item', item_name, 'amount', amount, 'chance', chance_percent, 'at', "timestamp")
 			from lootcrate_rare_drops
