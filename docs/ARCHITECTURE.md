@@ -19,6 +19,7 @@ system works.
 | Ranks (scoring, checks, gear claims, manual adjustments) | [`RANKS.md`](RANKS.md) | you touch the composite rank formula, /me rank check, rank-sim, manual gear claims, or the staff adjustment/grant escape hatch |
 | Dink auto-tracking | [`event-builder-and-dink-tracking.md`](event-builder-and-dink-tracking.md) | you work on the drop-tracking pipeline |
 | Live updates | [`LIVE-UPDATES.md`](LIVE-UPDATES.md) | drop crediting latency, the version-poll pattern (`liveVersion.ts` / `live.svelte.ts`), a board shows a tile somebody already won |
+| Volition Wrapped | [`WRAPPED.md`](WRAPPED.md) | the yearly recap's queries (`vs_wrapped_*`), per-member rank/share, which data exists and from when |
 | Staging deploy | [`DEPLOY-STAGING.md`](DEPLOY-STAGING.md) | you deploy or configure the staging app |
 | Outstanding ops | [`PENDING-OPS.md`](PENDING-OPS.md) | you're picking up the RLS lockdown / prod ship / migrations |
 
