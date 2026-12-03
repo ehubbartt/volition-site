@@ -156,6 +156,9 @@ const TITLES: Record<WrappedStatKey, string> = {
 // Sentence-case a name placeholder ("a former member" → "A former member"); real names are left alone.
 const cap = (n: string): string => (n === 'a former member' ? 'A former member' : n);
 
+/** Drops worth less than this are never featured as a member's biggest drop. */
+const MIN_DROP_GP = 5000;
+
 const context = (key: WrappedStatKey, s: WrappedStat): string =>
 	`${place(s)} — ${shareOf(s, TOTAL[key](s.total))}`;
 
@@ -349,7 +352,8 @@ function memberSlides(d: WrappedData): Slide[] {
 	if (s.drops) {
 		const since = monthOf(clan?.drops?.since);
 		const features: Feature[] = [];
-		if (h.biggestDrop) {
+		// Same 5k gp floor as the most common drop: a 150 gp cowhide is not a "biggest drop".
+		if (h.biggestDrop && h.biggestDrop.value >= MIN_DROP_GP) {
 			features.push({
 				t: 'item',
 				title: 'Your biggest event drop',
@@ -359,7 +363,7 @@ function memberSlides(d: WrappedData): Slide[] {
 				beam: true
 			});
 		}
-		if (h.favouriteDrop && h.favouriteDrop.times > 1 && h.favouriteDrop.item !== h.biggestDrop?.item) {
+		if (h.favouriteDrop && h.favouriteDrop.times > 1 && h.favouriteDrop.item !== (features[0]?.t === 'item' ? features[0].item : null)) {
 			features.push({
 				t: 'item',
 				title: 'The one that kept dropping',

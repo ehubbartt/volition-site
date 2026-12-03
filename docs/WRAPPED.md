@@ -34,6 +34,9 @@ stat/highlight is missing is skipped; a member with no row gets the intro and th
 env var to `all` to open it to every member, or to a comma-separated list of Discord ids to
 change the testers.
 
+The drops slide only features a biggest drop worth 5,000 gp or more (`MIN_DROP_GP` in
+`slides.ts`), matching the floor the SQL applies to `favouriteDrop`.
+
 To add a stat: add its key to `WRAPPED_STAT_KEYS` (server) and its entries to `TOTAL`, `LABEL`
 and `TITLES` in `slides.ts` (the `Record` types make the compiler list what's missing), then
 place it on a slide.
