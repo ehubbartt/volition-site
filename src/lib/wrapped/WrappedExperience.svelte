@@ -755,9 +755,10 @@
 	.sheen {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%);
-		background-size: 250% 100%;
-		animation: wr-sheen 2.6s ease-in-out 2.6s infinite;
+		background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.5) 50%, transparent 80%) no-repeat;
+		background-size: 60% 100%;
+		background-position: -150% 0;
+		animation: wr-sheen 2.8s linear 2.6s infinite;
 		opacity: 0.55;
 	}
 	.front.holo .sheen {
@@ -1190,8 +1191,8 @@
 		100% { transform: rotateY(0) scale(1); }
 	}
 	@keyframes wr-sheen {
-		0% { background-position: 120% 0; }
-		60%, 100% { background-position: -120% 0; }
+		from { background-position: -150% 0; }
+		to { background-position: 250% 0; }
 	}
 	@keyframes wr-meet {
 		from { opacity: 0; transform: translateX(var(--meet)); }

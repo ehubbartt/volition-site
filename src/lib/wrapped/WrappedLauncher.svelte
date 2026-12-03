@@ -267,9 +267,11 @@
 	.shine {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.22) 50%, transparent 60%);
-		background-size: 250% 100%;
-		animation: wr-launch-shine 3.4s ease-in-out infinite;
+		/* One band, half the banner wide, that never repeats: it starts fully off the left
+		   edge and ends fully off the right, so the loop point is invisible. */
+		background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%) no-repeat;
+		background-size: 50% 100%;
+		animation: wr-launch-shine 3.2s linear infinite;
 		pointer-events: none;
 	}
 
@@ -333,8 +335,8 @@
 		50% { transform: translateY(-3px) rotate(-4deg); }
 	}
 	@keyframes wr-launch-shine {
-		0% { background-position: 130% 0; }
-		55%, 100% { background-position: -130% 0; }
+		from { background-position: -100% 0; }
+		to { background-position: 200% 0; }
 	}
 	@keyframes wr-load-in {
 		from { opacity: 0; }
