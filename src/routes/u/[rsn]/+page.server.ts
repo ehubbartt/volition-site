@@ -3,6 +3,7 @@ import { db } from '$lib/server/db';
 import { findUserBySlug } from '$lib/server/users';
 import { isAdmin } from '$lib/server/auth';
 import { loadCardProfile } from '$lib/server/cardProfile';
+import { latestWrapped } from '$lib/server/wrapped';
 import { loadRankBreakdown } from '$lib/server/meData';
 import { getPlayerRank } from '$lib/server/playerStats';
 import { checkAndSaveRank } from '$lib/server/rankCheck';
@@ -28,14 +29,17 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!target) throw error(404, 'Player not found');
 
 	const admin = isAdmin(locals.user);
-	const [profile, currentRank, rank, override, claims] = await Promise.all([
+	const [profile, currentRank, rank, override, claims, wrapped] = await Promise.all([
 		loadCardProfile(target),
 		getPlayerRank(target.discord_id, target.rsn),
 		loadRankBreakdown(target.rsn),
 		// The staff adjustments an admin edits in place on this page (docs/RANKS.md).
 		// Members never see these controls, and never see the values either.
 		admin ? getRankOverride(target.rsn) : Promise.resolve(null),
-		admin ? listGearClaims(target.id) : Promise.resolve([])
+		admin ? listGearClaims(target.id) : Promise.resolve([]),
+		// Admin-only: lets staff open this member's Wrapped to see what they will see
+		// (docs/WRAPPED.md). Null hides the button — for members, or when no year exists.
+		admin ? latestWrapped().catch(() => null) : Promise.resolve(null)
 	]);
 
 	// Who last adjusted them, for the standing note on the panel — an admin looking at an
@@ -47,6 +51,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		isSelf: target.id === locals.user.id,
 		// Admins get a "Re-check rank" button on any profile (see the recheck action).
 		canRecheck: admin,
+		wrapped,
 		// Admin-only: everything the in-place rank/gear editors need. Null for everyone
 		// else, which is also what switches the editing affordances off in RankPanel.
 		adminEdit: admin

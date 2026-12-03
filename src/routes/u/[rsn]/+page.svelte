@@ -7,6 +7,7 @@
 	import type { ClanValue } from '$lib/clans';
 	import { rankColor } from '$lib/ranks';
 	import WalletList from '$lib/WalletList.svelte';
+	import WrappedLauncher from '$lib/wrapped/WrappedLauncher.svelte';
 	import ProfileBanner from '$lib/profile/ProfileBanner.svelte';
 	import ProfileTabs from '$lib/profile/ProfileTabs.svelte';
 	import ProfilePanel from '$lib/profile/ProfilePanel.svelte';
@@ -57,6 +58,18 @@
 
 	{#if data.isSelf}
 		<p class="self-note muted">This is your public profile. <a href="/me">Edit your profile →</a></p>
+	{/if}
+
+	{#if data.wrapped && data.user && !data.isSelf}
+		<!-- Admin-only (the load returns null otherwise): open this member's Wrapped. -->
+		{#key data.profileUser.discord_id}
+			<WrappedLauncher
+				year={data.wrapped.year}
+				stamp={data.wrapped.stamp}
+				viewer={data.user.discord_id}
+				member={{ discordId: data.profileUser.discord_id, name: displayName }}
+			/>
+		{/key}
 	{/if}
 
 	<ProfileTabs {tabs} active={tab} onselect={(id) => (tab = id as Tab)} />

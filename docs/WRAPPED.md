@@ -37,6 +37,11 @@ change the testers.
 The drops slide's footnote quotes the 100k floor — keep it in step with
 `vs_wrapped_min_drop_gp()`.
 
+**Admin preview:** on any member's profile (`/u/[rsn]`) admins get the same banner, opening
+*that member's* Wrapped exactly as they will see it. The profile load only returns the banner
+data to admins, and `/api/wrapped?member=` re-checks `isAdmin` — admins can preview others even
+while Wrapped is tester-only; their own still follows `canSeeWrapped`.
+
 To add a stat: add its key to `WRAPPED_STAT_KEYS` (server) and its entries to `TOTAL`, `LABEL`
 and `TITLES` in `slides.ts` (the `Record` types make the compiler list what's missing), then
 place it on a slide.

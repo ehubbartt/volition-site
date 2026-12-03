@@ -11,14 +11,21 @@
 	let {
 		year,
 		stamp,
-		viewer
+		viewer,
+		member = null
 	}: {
 		year: number;
 		/** When the year was last generated — the browser copy is good until this changes. */
 		stamp: string;
 		/** The signed-in member's Discord id, so one browser never shows another's copy. */
 		viewer: string;
+		/** Admin preview: open THIS member's Wrapped instead of the viewer's (see /u/[rsn]). */
+		member?: { discordId: string; name: string } | null;
 	} = $props();
+
+	// Whose Wrapped to load: the profile being previewed, else ?member= on the URL, else
+	// the viewer's own (null).
+	const target = $derived(member?.discordId ?? page.url.searchParams.get('member'));
 
 	type Phase = 'idle' | 'loading' | 'error' | 'open';
 	let phase = $state<Phase>('idle');
@@ -80,7 +87,7 @@
 	}
 
 	async function load(): Promise<WrappedData> {
-		const member = page.url.searchParams.get('member');
+		const member = target;
 		let data = readCache(member);
 		if (!data) {
 			const q = new URLSearchParams({ year: String(year) });
@@ -98,7 +105,7 @@
 		if (phase === 'loading' || phase === 'open') return;
 		// Already in this browser (opened before, not regenerated since): no request and
 		// no loading screen — straight into the modal.
-		const kept = readCache(page.url.searchParams.get('member'));
+		const kept = readCache(target);
 		if (kept) {
 			run++;
 			void preload(preloadList(kept));
@@ -163,7 +170,9 @@
 	<img src="/logo.png" alt="" />
 	<span class="text">
 		<span class="label">Volition Wrapped {year}</span>
-		<span class="sub">Your year in the clan is ready. Unwrap it.</span>
+		<span class="sub">
+			{#if member}See {member.name}'s year as they will see it (admin preview).{:else}Your year in the clan is ready. Unwrap it.{/if}
+		</span>
 	</span>
 	<span class="go" aria-hidden="true">▶</span>
 </button>

@@ -279,7 +279,8 @@ export async function buildWrappedData(
 	if (row && rowData) {
 		const highlights = (obj(rowData.highlights) ?? {}) as WrappedHighlights;
 		member = {
-			name: row.name || user.rsn || user.discord_username,
+			// The viewer's own names are only a fallback for the viewer's own row.
+			name: row.name || (other ? 'This member' : user.rsn || user.discord_username),
 			inClan: row.in_clan !== false,
 			stats: readStats(rowData.stats),
 			highlights,
