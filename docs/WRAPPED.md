@@ -92,7 +92,7 @@ by the modal (`who()` in `format.ts`), never as digits.
 | `voice_minutes` | `voice_activity_log.minutes_awarded` | from Feb 26 |
 | `tcg_cards` / `tcg_packs` / `tcg_rares` (dragon + SR) | `vs_pack_open_cards` | from Jun 10 (TCG launch) |
 | `events_joined` | `vs_event_signups` (distinct events; signup forms — `kind = 'signup'` — excluded) | from the site launch |
-| `event_tiles` | `vs_submissions` with `status = 'approved'` | from Jun 10 |
+| `event_tiles` | approved rows in `vs_submissions` (manual proof and auto Dink credits; `test` rows excluded), `vs_bingo_completions` and `vs_team_completions` (a team tile counts for the submitter only) | from Jun 10 |
 | `c4_pieces` | `vs_connect4_pieces.by_user_id` | Connect 4 events |
 | `bs_hits` | `vs_battleship_shots` where `hit` | Battleship events |
 | `drops` / `drop_value` | `vs_dink_drops` where the drop **counted** — `outcome` is `credited`, `partial`, `consumed` or `bomb` — and its event is not `unlisted` (test events); never Bones, the `/dink-check` self-test item. Drops that matched nothing (`no_tile`, `duplicate`, `timing`…) are stored but are not part of anyone's year | from Jun 28; **tracked drops only** (event tiles + Battleship value floor), not all loot |

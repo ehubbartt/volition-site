@@ -381,7 +381,7 @@ function memberSlides(d: WrappedData): Slide[] {
 			lines: [context('drops', s.drops)],
 			minis: mini('drop_value', s.drop_value),
 			features,
-			note: `Event drops only${since ? `, tracked since ${since}` : ''} — not your whole loot tab.`
+			note: `Only counts drops Dink tracked automatically during events${since ? ` (since ${since})` : ''} — not manual submissions, and not your whole loot tab.`
 		});
 	}
 
