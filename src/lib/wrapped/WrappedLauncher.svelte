@@ -96,6 +96,16 @@
 
 	async function start() {
 		if (phase === 'loading' || phase === 'open') return;
+		// Already in this browser (opened before, not regenerated since): no request and
+		// no loading screen — straight into the modal.
+		const kept = readCache(page.url.searchParams.get('member'));
+		if (kept) {
+			run++;
+			void preload(preloadList(kept));
+			payload = kept;
+			phase = 'open';
+			return;
+		}
 		const mine = ++run;
 		phase = 'loading';
 		progress = 0;
