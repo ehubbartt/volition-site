@@ -76,6 +76,8 @@ raw as (
 	-- events: joined, tiles completed (approved submissions)
 	select i.did, 'events_joined', count(distinct s.event_id)::numeric
 	from vs_event_signups s join ids i on i.uid = s.user_id
+	-- signup forms are stored as events of kind 'signup'; they're not events anyone played
+	join vs_events e on e.id = s.event_id and coalesce(e.kind, '') <> 'signup'
 	where s.joined_at >= p_from and s.joined_at < p_to group by 1
 	union all
 	select i.did, 'event_tiles', count(*)::numeric
@@ -94,11 +96,13 @@ raw as (
 	-- Dink drops the clan tracked, and their gp value
 	select m.did, 'drops', count(*)::numeric
 	from vs_dink_drops d join rsn_map m on m.k = vs_wrapped_rsn_key(d.rsn)
-	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted' group by 1
+	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
+	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones') group by 1
 	union all
 	select m.did, 'drop_value', sum(coalesce(d.value, 0))::numeric
 	from vs_dink_drops d join rsn_map m on m.k = vs_wrapped_rsn_key(d.rsn)
-	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted' group by 1
+	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
+	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones') group by 1
 	union all
 	-- LFG parties joined
 	select user_id::text, 'lfg_parties', count(distinct party_id)::numeric
@@ -148,6 +152,8 @@ my_drops as (
 	from vs_dink_drops d
 	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
 	  and vs_wrapped_rsn_key(d.rsn) in (select k from my_keys)
+	  -- Bones is the /dink-check self-test item, not part of anyone's year.
+	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
 ),
 my_pulls as (
 	select c.card_name, c.rarity, c.finish, c.pulled_at
@@ -209,7 +215,12 @@ select jsonb_build_object(
 		-- The clanmate they shared the most LFG parties with.
 		'lfgBuddy', (
 			select jsonb_build_object('discordId', o.user_id::text,
-				'name', coalesce((select rsn from players where discord_id::text = o.user_id::text limit 1), o.user_id::text),
+				'name', coalesce(
+					(select rsn from players where discord_id::text = o.user_id::text and rsn is not null limit 1),
+					(select coalesce(rsn, discord_username) from vs_users where discord_id::text = o.user_id::text limit 1),
+					(select username from voice_activity_log where user_id::text = o.user_id::text and username is not null
+					 order by created_at desc limit 1),
+					o.user_id::text),
 				'parties', count(distinct o.party_id))
 			from lfg_members o join my_parties mp on mp.party_id = o.party_id
 			where o.user_id::text <> p_discord_id
@@ -224,7 +235,7 @@ select jsonb_build_object(
 			from vs_events e
 			where e.id in (select s.event_id from vs_event_signups s where s.user_id = (select uid from me)
 			                 and s.joined_at >= p_from and s.joined_at < p_to)
-			  and not coalesce(e.unlisted, false)), '[]'::jsonb)
+			  and not coalesce(e.unlisted, false) and coalesce(e.kind, '') <> 'signup'), '[]'::jsonb)
 	)
 );
 $$;

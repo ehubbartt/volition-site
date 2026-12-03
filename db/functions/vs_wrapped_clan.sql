@@ -52,6 +52,9 @@ drops as (
 	from vs_dink_drops
 	where received_at >= p_from and received_at < p_to
 	  and coalesce(outcome, '') <> 'reverted'
+	  -- Bones is the /dink-check self-test item: those rows prove a member's setup works and
+	  -- say nothing about their year.
+	  and not (coalesce(item_id, 0) = 526 or lower(coalesce(item_name, '')) = 'bones')
 ),
 -- ── LFG (bot) ────────────────────────────────────────────────────────────────
 lfg_joins as (
@@ -132,15 +135,18 @@ select jsonb_build_object(
 	'events', jsonb_build_object(
 		'run', (
 			select count(*) from vs_events
-			where starts_at >= p_from and starts_at < p_to and not coalesce(unlisted, false)),
+			where starts_at >= p_from and starts_at < p_to and not coalesce(unlisted, false)
+			  and coalesce(kind, '') <> 'signup'),
 		'byKind', coalesce((
 			select jsonb_object_agg(kind, n) from (
 				select coalesce(kind, 'event') as kind, count(*) as n from vs_events
 				where starts_at >= p_from and starts_at < p_to and not coalesce(unlisted, false)
+				  and coalesce(kind, '') <> 'signup'
 				group by 1) t), '{}'::jsonb),
 		'players', (
-			select count(distinct user_id) from vs_event_signups
-			where joined_at >= p_from and joined_at < p_to),
+			select count(distinct s.user_id) from vs_event_signups s
+			join vs_events e on e.id = s.event_id and coalesce(e.kind, '') <> 'signup'
+			where s.joined_at >= p_from and s.joined_at < p_to),
 		'submissions', (select count(*) from subs),
 		'approved', (select count(*) from subs where status = 'approved'),
 		'topSubmitters', coalesce((

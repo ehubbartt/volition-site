@@ -30,11 +30,11 @@ site RSN → roster RSN → Discord name → last voice username → the id.
 | `crate_opens` | `lootcrate_daily_users.opens_count` | full year (from Nov 2025) |
 | `voice_minutes` | `voice_activity_log.minutes_awarded` | from Feb 26 |
 | `tcg_cards` / `tcg_packs` / `tcg_rares` (dragon + SR) | `vs_pack_open_cards` | from Jun 10 (TCG launch) |
-| `events_joined` | `vs_event_signups` (distinct events) | from the site launch |
+| `events_joined` | `vs_event_signups` (distinct events; signup forms — `kind = 'signup'` — excluded) | from the site launch |
 | `event_tiles` | `vs_submissions` with `status = 'approved'` | from Jun 10 |
 | `c4_pieces` | `vs_connect4_pieces.by_user_id` | Connect 4 events |
 | `bs_hits` | `vs_battleship_shots` where `hit` | Battleship events |
-| `drops` / `drop_value` | `vs_dink_drops` (not `reverted`) | from Jun 28; **tracked drops only** (event tiles + Battleship value floor), not all loot |
+| `drops` / `drop_value` | `vs_dink_drops` (not `reverted`, not Bones — the `/dink-check` self-test item) | from Jun 28; **tracked drops only** (event tiles + Battleship value floor), not all loot |
 | `lfg_parties` | `lfg_members` (distinct parties) | see `lfg_members.joined_at` |
 | `duel_wins` | `duel_notable` | **only duels of 100+ VP** are logged with a date |
 
@@ -51,6 +51,13 @@ Matching a WOM name to a member uses the same separator-folded RSN key.
 earliest on ties, elemental excluded), `voiceChannel`, `voiceMonth`, `lfgBoss`, `lfgBuddy` (the
 clanmate sharing the most LFG parties), `biggestCrateWin` (lowest-chance logged roll), `events`
 (the events they signed up for).
+
+## Real-data notes (Dec 2026)
+
+- About 84% of 2026 drops match a current member (129,106 of 153,327); the rest are RSNs no
+  member holds now (ex-members, name changes). They count in clan totals, not in anyone's.
+- Shares on big totals can be tiny (a 7k gp drop total is 0.00001% of the clan's 73.8b) — the
+  rounded `share` reads 0; the page should word those, not print "0%".
 
 ## Not available
 
