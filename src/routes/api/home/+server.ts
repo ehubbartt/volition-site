@@ -9,7 +9,7 @@ import {
 	buildPublicDirectory,
 	buildTaskSummary
 } from '$lib/server/homeData';
-import { latestWrappedYear, canSeeWrapped } from '$lib/server/wrapped';
+import { latestWrapped, canSeeWrapped } from '$lib/server/wrapped';
 import type { RequestHandler } from './$types';
 
 // Data for the homepage, split into independently-fetched parts so the fast ones
@@ -20,7 +20,7 @@ export const GET: RequestHandler = publicEndpoint(async (user, event) => {
 	switch (part) {
 		case 'main': {
 			const admin = user ? isAdmin(user) : false;
-			const [calendar, stats, wrappedYear] = await Promise.all([
+			const [calendar, stats, wrapped] = await Promise.all([
 				// Shared per role → micro-cached; calendar actions bust this so an admin
 				// sees their new entry immediately.
 				microCached(`home:calendar:${admin}`, 15_000, () => loadCalendarItems(admin)),
@@ -28,9 +28,9 @@ export const GET: RequestHandler = publicEndpoint(async (user, event) => {
 				// Newest generated Wrapped (null → no banner). Only for members allowed to
 				// open it (testers for now — see canSeeWrapped); a failed read
 				// (table not applied on this database yet) just hides the banner.
-				canSeeWrapped(user) ? latestWrappedYear().catch(() => null) : null
+				canSeeWrapped(user) ? latestWrapped().catch(() => null) : null
 			]);
-			return { calendar, stats, wrappedYear };
+			return { calendar, stats, wrapped };
 		}
 		case 'directory':
 			return user ? buildDirectory(user) : buildPublicDirectory();

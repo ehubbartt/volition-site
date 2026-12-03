@@ -8,7 +8,17 @@
 	import WrappedExperience from './WrappedExperience.svelte';
 	import { preloadList } from './slides';
 
-	let { year }: { year: number } = $props();
+	let {
+		year,
+		stamp,
+		viewer
+	}: {
+		year: number;
+		/** When the year was last generated — the browser copy is good until this changes. */
+		stamp: string;
+		/** The signed-in member's Discord id, so one browser never shows another's copy. */
+		viewer: string;
+	} = $props();
 
 	type Phase = 'idle' | 'loading' | 'error' | 'open';
 	let phase = $state<Phase>('idle');
@@ -45,13 +55,41 @@
 		return Promise.race([Promise.all(all), sleep(2500)]);
 	}
 
+	// The snapshot only changes when the year is regenerated, so the browser keeps the
+	// last payload (per member, per year) and reuses it until `stamp` moves on — reopening
+	// Wrapped costs no request. Storage can be unavailable; then it just fetches.
+	function cacheKey(member: string | null): string {
+		return `volition:wrapped:${viewer}:${year}:${member ?? ''}`;
+	}
+	function readCache(member: string | null): WrappedData | null {
+		try {
+			const raw = localStorage.getItem(cacheKey(member));
+			if (!raw) return null;
+			const hit = JSON.parse(raw) as { stamp: string; data: WrappedData };
+			return hit.stamp === stamp && hit.data?.year === year ? hit.data : null;
+		} catch {
+			return null;
+		}
+	}
+	function writeCache(member: string | null, data: WrappedData) {
+		try {
+			localStorage.setItem(cacheKey(member), JSON.stringify({ stamp, data }));
+		} catch {
+			// Private mode / quota — nothing to do, the next open fetches again.
+		}
+	}
+
 	async function load(): Promise<WrappedData> {
-		const q = new URLSearchParams({ year: String(year) });
 		const member = page.url.searchParams.get('member');
-		if (member) q.set('member', member);
-		const res = await fetch(`/api/wrapped?${q}`);
-		if (!res.ok) throw new Error(String(res.status));
-		const data = (await res.json()) as WrappedData;
+		let data = readCache(member);
+		if (!data) {
+			const q = new URLSearchParams({ year: String(year) });
+			if (member) q.set('member', member);
+			const res = await fetch(`/api/wrapped?${q}`);
+			if (!res.ok) throw new Error(String(res.status));
+			data = (await res.json()) as WrappedData;
+			if (data.year === year) writeCache(member, data);
+		}
 		await preload(preloadList(data));
 		return data;
 	}

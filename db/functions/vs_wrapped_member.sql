@@ -97,12 +97,22 @@ raw as (
 	select m.did, 'drops', count(*)::numeric
 	from vs_dink_drops d join rsn_map m on m.k = vs_wrapped_rsn_key(d.rsn)
 	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
-	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones') group by 1
+	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
+	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
+	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
+	  -- timing…) and drops from unlisted test events — none of those are part of a year.
+	  and d.outcome in ('credited', 'partial', 'consumed', 'bomb')
+	  and not exists (select 1 from vs_events e where e.id = d.event_id and e.unlisted) group by 1
 	union all
 	select m.did, 'drop_value', sum(coalesce(d.value, 0))::numeric
 	from vs_dink_drops d join rsn_map m on m.k = vs_wrapped_rsn_key(d.rsn)
 	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
-	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones') group by 1
+	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
+	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
+	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
+	  -- timing…) and drops from unlisted test events — none of those are part of a year.
+	  and d.outcome in ('credited', 'partial', 'consumed', 'bomb')
+	  and not exists (select 1 from vs_events e where e.id = d.event_id and e.unlisted) group by 1
 	union all
 	-- LFG parties joined
 	select user_id::text, 'lfg_parties', count(distinct party_id)::numeric
@@ -154,6 +164,11 @@ my_drops as (
 	  and vs_wrapped_rsn_key(d.rsn) in (select k from my_keys)
 	  -- Bones is the /dink-check self-test item, not part of anyone's year.
 	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
+	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
+	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
+	  -- timing…) and drops from unlisted test events — none of those are part of a year.
+	  and d.outcome in ('credited', 'partial', 'consumed', 'bomb')
+	  and not exists (select 1 from vs_events e where e.id = d.event_id and e.unlisted)
 ),
 my_pulls as (
 	select c.card_name, c.rarity, c.finish, c.pulled_at

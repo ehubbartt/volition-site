@@ -26,8 +26,8 @@
 	const taskSummaryRes = swrResource<PageData['taskSummary']['cached']>(() => data.taskSummary, null);
 	const calendarRes = swrResource<CalendarItem[]>(() => data.calendar, []);
 	const statsRes = swrResource<PageData['stats']['cached']>(() => data.stats, null);
-	const wrappedYearRes = swrResource<number | null>(() => data.wrappedYear, null);
-	const wrappedYear = $derived(wrappedYearRes.value);
+	const wrappedRes = swrResource<{ year: number; stamp: string } | null>(() => data.wrapped, null);
+	const wrapped = $derived(wrappedRes.value);
 	const directory = $derived(directoryRes.value);
 	const taskSummary = $derived(taskSummaryRes.value);
 	const calendar = $derived(calendarRes.value);
@@ -386,8 +386,8 @@
 		{/if}
 	</section>
 
-	{#if wrappedYear}
-		<WrappedLauncher year={wrappedYear} />
+	{#if wrapped}
+		<WrappedLauncher year={wrapped.year} stamp={wrapped.stamp} viewer={data.user.discord_id} />
 	{/if}
 
 	<div class="stat-strip">

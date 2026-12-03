@@ -55,6 +55,11 @@ drops as (
 	  -- Bones is the /dink-check self-test item: those rows prove a member's setup works and
 	  -- say nothing about their year.
 	  and not (coalesce(item_id, 0) = 526 or lower(coalesce(item_name, '')) = 'bones')
+	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
+	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
+	  -- timing…) and drops from unlisted test events — none of those are part of a year.
+	  and outcome in ('credited', 'partial', 'consumed', 'bomb')
+	  and not exists (select 1 from vs_events e where e.id = event_id and e.unlisted)
 ),
 -- ── LFG (bot) ────────────────────────────────────────────────────────────────
 lfg_joins as (

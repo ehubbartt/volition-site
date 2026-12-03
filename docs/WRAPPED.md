@@ -14,10 +14,10 @@ colour, background effect and reveal, then the clan's year, then a screenshot ca
 
 | Piece | Where | Does |
 |---|---|---|
-| Banner flag | `/api/home?part=main` → `wrappedYear` (`latestWrappedYear()`, micro-cached) | Newest year with a clan row; `null` (or a failed read) hides the banner. Members only. |
+| Banner flag | `/api/home?part=main` → `wrapped: { year, stamp }` (`latestWrapped()`, micro-cached) | Newest year with a clan row and when it was generated; `null` (or a failed read) hides the banner. |
 | Data builder | `src/lib/server/wrapped.ts` → `buildWrappedData` | Reads the member row + the micro-cached clan row from `vs_wrapped_snapshots`. Drops malformed/zero stats, looks up the rarest pull's card art. **Never** calls the counting functions. |
 | Endpoint | `GET /api/wrapped?year=&member=` (`memberEndpoint`) | `year` is clamped to generated years; `member=<discord id>` is honoured for admins only. |
-| Launcher | `src/lib/wrapped/WrappedLauncher.svelte` | The banner, the loading sequence (fetch + image preload, minimum ~2.6s), error/retry. Fetches only on press. `/?wrapped` opens it on arrival (for Discord links); `&member=` passes through. |
+| Launcher | `src/lib/wrapped/WrappedLauncher.svelte` | The banner, the loading sequence (fetch + image preload, minimum ~2.6s), error/retry. Fetches only on press, and keeps the payload in `localStorage` (per member, per year) until the year's `stamp` changes — i.e. until the next regenerate — so reopening costs no request. `/?wrapped` opens it on arrival (for Discord links); `&member=` passes through. |
 | Slides | `src/lib/wrapped/slides.ts` → `buildSlides` | Payload → ordered slide descriptors. **All copy and all skip rules live here.** |
 | Modal | `src/lib/wrapped/WrappedExperience.svelte` | Renders descriptors; navigation (tap right/left third, swipe, arrows/space, Esc), progress segments, staggered reveals. |
 | Effects | `src/lib/wrapped/WrappedFx.svelte`, `CountUp.svelte` | CSS-only particle layers (hitsplats, XP drops, discs, cards, equalizer, coins…) and the rolling numbers. Both stand still under `prefers-reduced-motion`. |
@@ -95,7 +95,7 @@ by the modal (`who()` in `format.ts`), never as digits.
 | `event_tiles` | `vs_submissions` with `status = 'approved'` | from Jun 10 |
 | `c4_pieces` | `vs_connect4_pieces.by_user_id` | Connect 4 events |
 | `bs_hits` | `vs_battleship_shots` where `hit` | Battleship events |
-| `drops` / `drop_value` | `vs_dink_drops` (not `reverted`, not Bones — the `/dink-check` self-test item) | from Jun 28; **tracked drops only** (event tiles + Battleship value floor), not all loot |
+| `drops` / `drop_value` | `vs_dink_drops` where the drop **counted** — `outcome` is `credited`, `partial`, `consumed` or `bomb` — and its event is not `unlisted` (test events); never Bones, the `/dink-check` self-test item. Drops that matched nothing (`no_tile`, `duplicate`, `timing`…) are stored but are not part of anyone's year | from Jun 28; **tracked drops only** (event tiles + Battleship value floor), not all loot |
 | `lfg_parties` | `lfg_members` (distinct parties) | see `lfg_members.joined_at` |
 | `duel_wins` | `duel_notable` | **only duels of 100+ VP** are logged with a date |
 

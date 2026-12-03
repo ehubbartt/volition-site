@@ -174,18 +174,22 @@ const obj = (v: unknown): Json | null =>
 	v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : null;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** The newest year with a clan row — i.e. the newest generated Wrapped. Shared → cached. */
-export function latestWrappedYear(): Promise<number | null> {
+/**
+ * The newest generated Wrapped: its year and when it was built. `stamp` changes on every
+ * regenerate, which is what lets the browser keep a copy until then. Shared → cached.
+ */
+export function latestWrapped(): Promise<{ year: number; stamp: string } | null> {
 	return microCached('wrapped:latest', 60_000, async () => {
 		const { data, error } = await db()
 			.from('vs_wrapped_snapshots')
-			.select('year')
+			.select('year, generated_at')
 			.eq('discord_id', 'clan')
 			.order('year', { ascending: false })
 			.limit(1);
 		// Thrown so a failed read is never cached (callers decide how loud to be).
 		if (error) throw new Error(error.message);
-		return num(data?.[0]?.year);
+		const year = num(data?.[0]?.year);
+		return year === null ? null : { year, stamp: String(data?.[0]?.generated_at ?? '') };
 	});
 }
 
@@ -242,7 +246,7 @@ export async function buildWrappedData(
 		viewingOther: false
 	};
 
-	const latest = await latestWrappedYear();
+	const latest = (await latestWrapped())?.year ?? null;
 	if (latest === null) return empty;
 	// Clamp: a requested year is honoured only inside the plausible range, and never
 	// past the newest generated one.
