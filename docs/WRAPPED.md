@@ -92,7 +92,7 @@ by the modal (`who()` in `format.ts`), never as digits.
 | `voice_minutes` | `voice_activity_log.minutes_awarded` | from Feb 26 |
 | `tcg_cards` / `tcg_packs` / `tcg_rares` (dragon + SR) | `vs_pack_open_cards` | from Jun 10 (TCG launch) |
 | `events_joined` | `vs_event_signups` (distinct events; signup forms — `kind = 'signup'` — excluded) | from the site launch |
-| `event_tiles` | approved rows in `vs_submissions` (manual proof and auto Dink credits; `test` rows excluded), `vs_bingo_completions` and `vs_team_completions` (a team tile counts for the submitter only) | from Jun 10 |
+| `event_tiles` | approved rows in `vs_submissions` (manual proof and auto Dink credits; `test` rows excluded; a team tile counts for the submitter only) and `vs_bingo_completions`. `vs_team_completions` is not read — the table does not exist in the database | from Jun 10 |
 | `c4_pieces` | `vs_connect4_pieces.by_user_id` | Connect 4 events |
 | `bs_hits` | `vs_battleship_shots` where `hit` | Battleship events |
 | `drops` / `drop_value` | `vs_dink_drops` rows worth at least `vs_wrapped_min_drop_gp()` (100,000 gp; defined in `vs_wrapped_member.sql`), not `reverted`, never Bones. The verdict (`outcome`) is deliberately ignored: most big drops are `no_tile` (2026: 23.7k of 24.7k rows), and filtering to credited drops lost 75% of the value | from Jun 28; **Dink-tracked drops only**, not all loot |

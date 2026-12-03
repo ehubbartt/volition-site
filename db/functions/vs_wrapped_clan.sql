@@ -42,16 +42,15 @@ pulls as (
 	where pulled_at >= p_from and pulled_at < p_to
 ),
 -- ── events (site) ────────────────────────────────────────────────────────────
--- Tile completions live in three tables: vs_submissions (the current one — manual proof
--- and auto Dink credits alike) plus the older bingo and team tables. A team tile counts for
--- the member who submitted it. Test submissions are not part of the year.
+-- Tile completions live in two tables: vs_submissions (the current one — manual proof and
+-- auto Dink credits alike, team tiles included, counted for the member who submitted) and
+-- the older vs_bingo_completions. Test submissions are not part of the year. (The code also
+-- knows a vs_team_completions table, but it does not exist in this database.)
 subs as (
 	select user_id, status, submitted_at from (
 		select user_id, status, submitted_at from vs_submissions where not coalesce(test, false)
 		union all
 		select user_id, status, submitted_at from vs_bingo_completions
-		union all
-		select user_id, status, submitted_at from vs_team_completions
 	) x
 	where submitted_at >= p_from and submitted_at < p_to
 ),

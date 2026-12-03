@@ -90,15 +90,13 @@ raw as (
 	join vs_events e on e.id = s.event_id and coalesce(e.kind, '') <> 'signup'
 	where s.joined_at >= p_from and s.joined_at < p_to group by 1
 	union all
-	-- Approved tile completions from all three tables (see `subs` in vs_wrapped_clan): manual
-	-- proof and auto Dink credits, bingo, and team tiles (credited to the submitter only).
+	-- Approved tile completions from both tables (see `subs` in vs_wrapped_clan): manual proof
+	-- and auto Dink credits in vs_submissions, plus the older bingo table.
 	select i.did, 'event_tiles', count(*)::numeric
 	from (
 		select user_id, status, submitted_at from vs_submissions where not coalesce(test, false)
 		union all
 		select user_id, status, submitted_at from vs_bingo_completions
-		union all
-		select user_id, status, submitted_at from vs_team_completions
 	) s join ids i on i.uid = s.user_id
 	where s.submitted_at >= p_from and s.submitted_at < p_to and s.status = 'approved' group by 1
 	union all
