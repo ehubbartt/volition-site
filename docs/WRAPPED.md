@@ -1,9 +1,37 @@
 # Volition Wrapped — data and queries
 
-A yearly recap, clan-wide and per member, in the style of Spotify Wrapped. **Data only so
-far** — there is no page yet. This doc is the map of what the database can answer and how the
-year's numbers are pregenerated. Building the page? Start with
-[`WRAPPED-FRONTEND.md`](WRAPPED-FRONTEND.md).
+A yearly recap, clan-wide and per member, in the style of Spotify Wrapped. This doc is the
+map of what the database can answer, how the year's numbers are pregenerated, and how the
+modal on the home page plays them. [`WRAPPED-FRONTEND.md`](WRAPPED-FRONTEND.md) is the
+original brief for the presentation (payload shapes, wording rules).
+
+## The experience (home page → modal)
+
+There is no `/wrapped` page. Signed-in members get a **Volition Wrapped** banner on `/`
+whenever a year has been generated; pressing it loads the snapshot behind an OSRS-style
+loading bar and opens a full-screen, tap-through modal — one slide per stat, each with its own
+colour, background effect and reveal, then the clan's year, then a screenshot card.
+
+| Piece | Where | Does |
+|---|---|---|
+| Banner flag | `/api/home?part=main` → `wrappedYear` (`latestWrappedYear()`, micro-cached) | Newest year with a clan row; `null` (or a failed read) hides the banner. Members only. |
+| Data builder | `src/lib/server/wrapped.ts` → `buildWrappedData` | Reads the member row + the micro-cached clan row from `vs_wrapped_snapshots`. Drops malformed/zero stats, looks up the rarest pull's card art. **Never** calls the counting functions. |
+| Endpoint | `GET /api/wrapped?year=&member=` (`memberEndpoint`) | `year` is clamped to generated years; `member=<discord id>` is honoured for admins only. |
+| Launcher | `src/lib/wrapped/WrappedLauncher.svelte` | The banner, the loading sequence (fetch + image preload, minimum ~2.6s), error/retry. Fetches only on press. `/?wrapped` opens it on arrival (for Discord links); `&member=` passes through. |
+| Slides | `src/lib/wrapped/slides.ts` → `buildSlides` | Payload → ordered slide descriptors. **All copy and all skip rules live here.** |
+| Modal | `src/lib/wrapped/WrappedExperience.svelte` | Renders descriptors; navigation (tap right/left third, swipe, arrows/space, Esc), progress segments, staggered reveals. |
+| Effects | `src/lib/wrapped/WrappedFx.svelte`, `CountUp.svelte` | CSS-only particle layers (hitsplats, XP drops, discs, cards, equalizer, coins…) and the rolling numbers. Both stand still under `prefers-reduced-motion`. |
+| Wording | `src/lib/wrapped/format.ts` | `compact` (2.0m / 1.1b), `place` ("7th of 327"), `shareOf` (never "0%" — under 0.01% reads "a tiny slice"), LFG boss and event-kind names. |
+
+Slide order: intro (name, year, "so far — as of …" while the year runs) → bossing → XP →
+events → TCG (card flip to the rarest pull) → voice → event drops → LFG (buddy, noted gently
+if they left) → crates & duels → the member's **title** (from the stat they place best in,
+`bestStat`) → clan totals → clan top-5 boards → moments → the screenshot card. A slide whose
+stat/highlight is missing is skipped; a member with no row gets the intro and the clan slides.
+
+To add a stat: add its key to `WRAPPED_STAT_KEYS` (server) and its entries to `TOTAL`, `LABEL`
+and `TITLES` in `slides.ts` (the `Record` types make the compiler list what's missing), then
+place it on a slide.
 
 ## Pregeneration (what the page will read)
 

@@ -1,5 +1,9 @@
 # Volition Wrapped — frontend brief
 
+> **Built** — as a modal opened from the home page rather than a `/wrapped` page. See
+> [`WRAPPED.md`](WRAPPED.md#the-experience-home-page--modal) for what exists; this file is the
+> original brief (payload shapes and wording rules still apply).
+
 A handoff for whoever builds the Wrapped pages. **The data side is finished and live**; this
 is only the presentation. Read [`WRAPPED.md`](WRAPPED.md) for how the numbers are made — this
 doc is what you need to *show* them. Repo rules in [`../CLAUDE.md`](../CLAUDE.md) apply

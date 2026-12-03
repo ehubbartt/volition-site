@@ -12,11 +12,12 @@ export const load: PageLoad = async ({ parent, fetch }) => {
 	const { user } = parentData;
 	instantGuard(parentData, 'public');
 
-	const main = swr<{ calendar: CalendarItem[]; stats: Stats }>(fetch, '/api/home?part=main');
+	const main = swr<{ calendar: CalendarItem[]; stats: Stats; wrappedYear?: number | null }>(fetch, '/api/home?part=main');
 
 	return {
 		calendar: mapSwr(main, (m) => m.calendar),
 		stats: mapSwr(main, (m) => m.stats),
+		wrappedYear: mapSwr(main, (m) => m.wrappedYear ?? null),
 		directory: swr<Directory>(fetch, '/api/home?part=directory'),
 		taskSummary: user ? swr<TaskSummary | null>(fetch, '/api/home?part=tasks') : emptySwr<TaskSummary | null>(),
 		categoryOptions: CATEGORY_OPTIONS

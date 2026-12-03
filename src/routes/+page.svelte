@@ -10,6 +10,7 @@
 	import Skeleton from '$lib/Skeleton.svelte';
 	import InfoTip from '$lib/InfoTip.svelte';
 	import { swrResource } from '$lib/swrResource.svelte';
+	import WrappedLauncher from '$lib/wrapped/WrappedLauncher.svelte';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -25,6 +26,8 @@
 	const taskSummaryRes = swrResource<PageData['taskSummary']['cached']>(() => data.taskSummary, null);
 	const calendarRes = swrResource<CalendarItem[]>(() => data.calendar, []);
 	const statsRes = swrResource<PageData['stats']['cached']>(() => data.stats, null);
+	const wrappedYearRes = swrResource<number | null>(() => data.wrappedYear, null);
+	const wrappedYear = $derived(wrappedYearRes.value);
 	const directory = $derived(directoryRes.value);
 	const taskSummary = $derived(taskSummaryRes.value);
 	const calendar = $derived(calendarRes.value);
@@ -382,6 +385,10 @@
 			{/if}
 		{/if}
 	</section>
+
+	{#if wrappedYear}
+		<WrappedLauncher year={wrappedYear} />
+	{/if}
 
 	<div class="stat-strip">
 		<StatCard value={directory ? directory.memberCount : '—'} label="Members" />
