@@ -2,7 +2,8 @@
 
 A yearly recap, clan-wide and per member, in the style of Spotify Wrapped. **Data only so
 far** — there is no page yet. This doc is the map of what the database can answer and how the
-year's numbers are pregenerated.
+year's numbers are pregenerated. Building the page? Start with
+[`WRAPPED-FRONTEND.md`](WRAPPED-FRONTEND.md).
 
 ## Pregeneration (what the page will read)
 
