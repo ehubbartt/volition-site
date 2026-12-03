@@ -126,7 +126,7 @@ Every key is present; `null` (or `[]` for `events`) means "nothing to show" — 
 ```jsonc
 "highlights": {
   "biggestDrop":    { "item": "Twisted bow", "value": 1400000000, "at": "…" },   // gp value; tracked drops only
-  "favouriteDrop":  { "item": "Cowhide", "times": 39 },                          // most frequent tracked item
+  "favouriteDrop":  { "item": "Cowhide", "times": 39 },                          // most frequent tracked item (drops of 5k gp+ only)
   "rarestPull":     { "card": "Volition Logo", "rarity": "sr", "finish": "normal", "at": "…" },
   "voiceChannel":   { "name": "Canifis Cabin", "minutes": 15690 },              // favourite channel
   "voiceMonth":     { "month": "2026-04", "minutes": 12515 },                   // busiest month (YYYY-MM)

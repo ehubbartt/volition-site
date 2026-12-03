@@ -105,7 +105,8 @@ which returns **every member in one call** (~438 rows). The generate step passes
 
 ## Personal highlights (`vs_wrapped_member.highlights`)
 
-`biggestDrop`, `favouriteDrop` (most frequent tracked item), `rarestPull` (highest TCG rarity,
+`biggestDrop`, `favouriteDrop` (most frequent tracked item, counting only drops worth 5,000 gp or more — null
+when the member has none), `rarestPull` (highest TCG rarity,
 earliest on ties, elemental excluded), `voiceChannel`, `voiceMonth`, `lfgBoss`, `lfgBuddy` (the
 clanmate sharing the most LFG parties — kept even if they left: `inClan` is false and `leftAt`
 is set, from `clan_leavers`, since leaving deletes the `players` row), `biggestCrateWin` (lowest-chance logged roll), `events`

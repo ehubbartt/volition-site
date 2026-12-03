@@ -194,7 +194,8 @@ select jsonb_build_object(
 			from my_drops order by value desc, received_at limit 1),
 		'favouriteDrop', (
 			select jsonb_build_object('item', item_name, 'times', count(*))
-			from my_drops where item_name is not null
+			-- Only drops worth 5,000 gp or more count (same rule as vs_wrapped_highlights_all).
+			from my_drops where item_name is not null and value >= 5000
 			group by item_name order by count(*) desc, item_name limit 1),
 		'rarestPull', (
 			select jsonb_build_object('card', card_name, 'rarity', rarity, 'finish', finish, 'at', pulled_at)

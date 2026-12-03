@@ -54,7 +54,9 @@ biggest_drop as (
 ),
 fav_drop as (
 	select distinct on (did) did, jsonb_build_object('item', item_name, 'times', n) as j
-	from (select did, item_name, count(*) as n from drops where item_name is not null group by 1, 2) t
+	-- Only drops worth 5,000 gp or more count, so a pile of cowhides can't be the favourite.
+	from (select did, item_name, count(*) as n from drops
+	      where item_name is not null and value >= 5000 group by 1, 2) t
 	order by did, n desc, item_name
 ),
 rarest_pull as (
