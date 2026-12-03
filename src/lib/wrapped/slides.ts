@@ -17,6 +17,7 @@ import {
 	eventKind,
 	crateWin,
 	chance,
+	who,
 	type NumFormat
 } from './format';
 
@@ -151,6 +152,9 @@ const TITLES: Record<WrappedStatKey, string> = {
 	lfg_parties: 'Party Animal',
 	duel_wins: 'Duel Arena Regular'
 };
+
+// Sentence-case a name placeholder ("a former member" → "A former member"); real names are left alone.
+const cap = (n: string): string => (n === 'a former member' ? 'A former member' : n);
 
 const context = (key: WrappedStatKey, s: WrappedStat): string =>
 	`${place(s)} — ${shareOf(s, TOTAL[key](s.total))}`;
@@ -389,12 +393,13 @@ function memberSlides(d: WrappedData): Slide[] {
 			});
 		}
 		if (h.lfgBuddy?.name) {
+			const buddy = who(h.lfgBuddy.name);
 			const gone = h.lfgBuddy.inClan === false;
 			const times = `${int(h.lfgBuddy.parties)} ${h.lfgBuddy.parties === 1 ? 'party' : 'parties'} together`;
 			features.push({
 				t: 'buddy',
 				you: m.name,
-				name: h.lfgBuddy.name,
+				name: buddy,
 				gone,
 				sub: gone ? `${times} — they've since moved on, but the trips still count.` : times
 			});
@@ -464,7 +469,7 @@ function boards(clan: WrappedClan): Board[] {
 	const out: Board[] = [];
 	const add = <T extends { name: string }>(label: string, rows: T[] | undefined, value: (r: T) => string) => {
 		const list = (rows ?? []).filter((r) => r?.name).slice(0, 5);
-		if (list.length) out.push({ label, rows: list.map((r) => ({ name: r.name, value: value(r) })) });
+		if (list.length) out.push({ label, rows: list.map((r) => ({ name: who(r.name), value: value(r) })) });
 	};
 	add('Bossing', clan.stats?.ehb?.top, (r) => `${int(r.value)} hrs`);
 	add('XP', clan.stats?.xp?.top, (r) => compact(r.value));
@@ -531,7 +536,7 @@ function clanSlides(d: WrappedData): Slide[] {
 		moments.push({
 			icon: '💰',
 			title: 'Biggest event drop',
-			body: `${drop.name} landed a ${drop.item} — ${compact(drop.value)} gp${shortDate(drop.at) ? `, ${shortDate(drop.at)}` : ''}.`
+			body: `${cap(who(drop.name))} landed a ${drop.item} — ${compact(drop.value)} gp${shortDate(drop.at) ? `, ${shortDate(drop.at)}` : ''}.`
 		});
 	}
 	const sr = clan.tcg?.firstSr;
@@ -539,7 +544,7 @@ function clanSlides(d: WrappedData): Slide[] {
 		moments.push({
 			icon: '🃏',
 			title: 'First SR ever pulled',
-			body: `${sr.name} pulled ${sr.card}${shortDate(sr.at) ? ` on ${shortDate(sr.at)}` : ''}.`
+			body: `${cap(who(sr.name))} pulled ${sr.card}${shortDate(sr.at) ? ` on ${shortDate(sr.at)}` : ''}.`
 		});
 	}
 	const crate = clan.crates?.rarest;
@@ -548,7 +553,7 @@ function clanSlides(d: WrappedData): Slide[] {
 		moments.push({
 			icon: '🎁',
 			title: 'Luckiest crate',
-			body: `${crate.name} hit ${crateWin(crate)}${pct ? ` on a ${pct} roll` : ''}.`
+			body: `${cap(who(crate.name))} hit ${crateWin(crate)}${pct ? ` on a ${pct} roll` : ''}.`
 		});
 	}
 	const duel = clan.duels?.biggest;
@@ -556,7 +561,7 @@ function clanSlides(d: WrappedData): Slide[] {
 		moments.push({
 			icon: '⚔️',
 			title: 'Biggest duel',
-			body: `${duel.winner} took ${int(duel.wager)} VP off ${duel.loser}.`
+			body: `${cap(who(duel.winner))} took ${int(duel.wager)} VP off ${who(duel.loser)}.`
 		});
 	}
 	const channel = clan.voice?.topChannel;

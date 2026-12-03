@@ -113,3 +113,12 @@ export function chance(pct: number | null | undefined): string | null {
 	if (pct === null || pct === undefined || !(pct > 0)) return null;
 	return `${Number(pct.toFixed(pct < 0.1 ? 3 : 2))}%`;
 }
+
+/**
+ * A name for display. The snapshot falls back to the raw Discord id when no source
+ * knows a name (someone who left before any was recorded) — never show that.
+ */
+export function who(name: string | null | undefined): string {
+	const n = (name ?? '').trim();
+	return !n || /^\d{15,}$/.test(n) ? 'a former member' : n;
+}

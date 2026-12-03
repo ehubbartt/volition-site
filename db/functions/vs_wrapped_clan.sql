@@ -62,11 +62,29 @@ lfg_joins as (
 	from lfg_members m join lfg_parties p on p.id = m.party_id
 	where m.joined_at >= p_from and m.joined_at < p_to
 ),
--- Display name for a Discord id: their clan RSN, else whatever name a bot table stored.
+-- Display name for a Discord id, best source first: site RSN, roster RSN, the leaver
+-- archive (leaving deletes the roster row, so an ex-member's RSN only survives there),
+-- their Discord username on the site, then the last name voice tracking saw. The column
+-- is still called `rsn` — every list below coalesces it — but it is "best known name".
+-- Without the later sources a member who left showed up as a raw Discord id.
 names as (
-	select distinct on (discord_id::text) discord_id::text as uid, rsn
-	from players where discord_id is not null and rsn is not null
-	order by discord_id::text
+	select distinct on (uid) uid, rsn from (
+		select discord_id::text as uid, rsn, 1 as pri, null::timestamptz as seen
+		from vs_users where discord_id is not null and rsn is not null
+		union all
+		select discord_id::text, rsn, 2, null
+		from players where discord_id is not null and rsn is not null
+		union all
+		select discord_id::text, rsn, 3, left_at
+		from clan_leavers where discord_id is not null and rsn is not null
+		union all
+		select discord_id::text, discord_username, 4, null
+		from vs_users where discord_id is not null and discord_username is not null
+		union all
+		select user_id::text, username, 5, created_at
+		from voice_activity_log where user_id is not null and username is not null
+	) x
+	order by uid, pri, seen desc nulls last
 )
 select jsonb_build_object(
 	'from', p_from,

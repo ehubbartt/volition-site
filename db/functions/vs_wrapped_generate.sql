@@ -102,7 +102,7 @@ buddy as (
 buddy_j as (
 	select bu.did, jsonb_build_object(
 		'discordId', bu.bid,
-		'name', coalesce(pl.rsn, cl.rsn, vu.name, bu.bid),
+		'name', coalesce(pl.rsn, cl.rsn, vu.name, vn.username, bu.bid),
 		'parties', bu.n,
 		'inClan', pl.found is not null,
 		'leftAt', case when pl.found is null then cl.left_at end) as j
@@ -112,6 +112,10 @@ buddy_j as (
 	                   order by left_at desc limit 1) cl on true
 	left join lateral (select coalesce(rsn, discord_username) as name from vs_users
 	                   where discord_id::text = bu.bid limit 1) vu on true
+	-- Last resort, as in vs_wrapped_member: the name voice tracking last saw.
+	left join lateral (select username from voice_activity_log
+	                   where user_id::text = bu.bid and username is not null
+	                   order by created_at desc limit 1) vn on true
 ),
 crate_win as (
 	select distinct on (user_id::text) user_id::text as did, jsonb_build_object(

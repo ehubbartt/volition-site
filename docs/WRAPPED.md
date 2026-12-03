@@ -76,7 +76,10 @@ Everything is keyed by **Discord id** (text). Bot tables store it as `user_id`; 
 `vs_users.id`, mapped through `vs_users.discord_id`; `vs_dink_drops` stores only the RSN Dink
 reported, matched to `vs_users.rsn` / `players.rsn` with space, hyphen and underscore folded
 (`vs_wrapped_rsn_key`) — Dink sends "Chest X-Ray", the roster says "Chest X Ray". Display names:
-site RSN → roster RSN → Discord name → last voice username → the id.
+site RSN → roster RSN → leaver archive (`clan_leavers` — leaving deletes the roster row) → Discord
+name → last voice username → the id. The clan row's lists and moments use the same chain (the
+`names` CTE in `vs_wrapped_clan`). An id that survives all of that is shown as "a former member"
+by the modal (`who()` in `format.ts`), never as digits.
 
 ## Per-member stats (`vs_wrapped_stats.stat`)
 
