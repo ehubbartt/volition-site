@@ -26,6 +26,16 @@
 --   select * from vs_wrapped_stats('2026-01-01', '2027-01-01') where discord_id = '…';
 --   select vs_wrapped_member('…', '2026-01-01', '2027-01-01');
 
+-- The smallest drop (gp) Wrapped counts. Real 2026 data: 24.7k stored drops, 16k of them
+-- under 5k gp; the 4.3k worth 100k+ carry 99.8% of the value. Change it here only — every
+-- drop query in the vs_wrapped_* functions reads it — then regenerate. The modal's
+-- footnote (slides.ts) quotes the same figure.
+create or replace function vs_wrapped_min_drop_gp()
+returns numeric
+language sql
+immutable
+as $$ select 100000::numeric $$;
+
 create or replace function vs_wrapped_rsn_key(p text)
 returns text
 language sql
@@ -106,21 +116,17 @@ raw as (
 	from vs_dink_drops d join rsn_map m on m.k = vs_wrapped_rsn_key(d.rsn)
 	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
 	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
-	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
-	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
-	  -- timing…) and drops from unlisted test events — none of those are part of a year.
-	  and d.outcome in ('credited', 'partial', 'consumed', 'bomb')
-	  and not exists (select 1 from vs_events e where e.id = d.event_id and e.unlisted) group by 1
+	  -- A drop is part of the year when it was worth something: the tracker also stores
+	  -- thousands of cheap tile items (venom sacs, cowhides) that say nothing about a year.
+	  and coalesce(d.value, 0) >= vs_wrapped_min_drop_gp() group by 1
 	union all
 	select m.did, 'drop_value', sum(coalesce(d.value, 0))::numeric
 	from vs_dink_drops d join rsn_map m on m.k = vs_wrapped_rsn_key(d.rsn)
 	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
 	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
-	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
-	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
-	  -- timing…) and drops from unlisted test events — none of those are part of a year.
-	  and d.outcome in ('credited', 'partial', 'consumed', 'bomb')
-	  and not exists (select 1 from vs_events e where e.id = d.event_id and e.unlisted) group by 1
+	  -- A drop is part of the year when it was worth something: the tracker also stores
+	  -- thousands of cheap tile items (venom sacs, cowhides) that say nothing about a year.
+	  and coalesce(d.value, 0) >= vs_wrapped_min_drop_gp() group by 1
 	union all
 	-- LFG parties joined
 	select user_id::text, 'lfg_parties', count(distinct party_id)::numeric
@@ -172,11 +178,9 @@ my_drops as (
 	  and vs_wrapped_rsn_key(d.rsn) in (select k from my_keys)
 	  -- Bones is the /dink-check self-test item, not part of anyone's year.
 	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
-	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
-	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
-	  -- timing…) and drops from unlisted test events — none of those are part of a year.
-	  and d.outcome in ('credited', 'partial', 'consumed', 'bomb')
-	  and not exists (select 1 from vs_events e where e.id = d.event_id and e.unlisted)
+	  -- A drop is part of the year when it was worth something: the tracker also stores
+	  -- thousands of cheap tile items (venom sacs, cowhides) that say nothing about a year.
+	  and coalesce(d.value, 0) >= vs_wrapped_min_drop_gp()
 ),
 my_pulls as (
 	select c.card_name, c.rarity, c.finish, c.pulled_at
@@ -217,8 +221,7 @@ select jsonb_build_object(
 			from my_drops order by value desc, received_at limit 1),
 		'favouriteDrop', (
 			select jsonb_build_object('item', item_name, 'times', count(*))
-			-- Only drops worth 5,000 gp or more count (same rule as vs_wrapped_highlights_all).
-			from my_drops where item_name is not null and value >= 5000
+			from my_drops where item_name is not null
 			group by item_name order by count(*) desc, item_name limit 1),
 		'rarestPull', (
 			select jsonb_build_object('card', card_name, 'rarity', rarity, 'finish', finish, 'at', pulled_at)

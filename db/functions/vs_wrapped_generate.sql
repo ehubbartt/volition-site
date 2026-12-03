@@ -47,11 +47,9 @@ drops as (
 	from vs_dink_drops d join rmap m on m.k = vs_wrapped_rsn_key(d.rsn)
 	where d.received_at >= p_from and d.received_at < p_to and coalesce(d.outcome, '') <> 'reverted'
 	  and not (coalesce(d.item_id, 0) = 526 or lower(coalesce(d.item_name, '')) = 'bones')
-	  -- Only drops that COUNTED: credited a tile (or part of a collect-N tile) or armed a
-	  -- Battleship bomb. The table also holds drops that matched nothing (no_tile, duplicate,
-	  -- timing…) and drops from unlisted test events — none of those are part of a year.
-	  and d.outcome in ('credited', 'partial', 'consumed', 'bomb')
-	  and not exists (select 1 from vs_events e where e.id = d.event_id and e.unlisted)
+	  -- A drop is part of the year when it was worth something: the tracker also stores
+	  -- thousands of cheap tile items (venom sacs, cowhides) that say nothing about a year.
+	  and coalesce(d.value, 0) >= vs_wrapped_min_drop_gp()
 ),
 biggest_drop as (
 	select distinct on (did) did, jsonb_build_object('item', item_name, 'value', value, 'at', received_at) as j
@@ -59,9 +57,7 @@ biggest_drop as (
 ),
 fav_drop as (
 	select distinct on (did) did, jsonb_build_object('item', item_name, 'times', n) as j
-	-- Only drops worth 5,000 gp or more count, so a pile of cowhides can't be the favourite.
-	from (select did, item_name, count(*) as n from drops
-	      where item_name is not null and value >= 5000 group by 1, 2) t
+	from (select did, item_name, count(*) as n from drops where item_name is not null group by 1, 2) t
 	order by did, n desc, item_name
 ),
 rarest_pull as (

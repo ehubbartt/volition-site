@@ -156,7 +156,11 @@ const TITLES: Record<WrappedStatKey, string> = {
 // Sentence-case a name placeholder ("a former member" → "A former member"); real names are left alone.
 const cap = (n: string): string => (n === 'a former member' ? 'A former member' : n);
 
-/** Drops worth less than this are never featured as a member's biggest drop. */
+/**
+ * Drops worth less than this are never featured as a member's biggest drop. The snapshot
+ * itself only counts drops of vs_wrapped_min_drop_gp() (100k) or more; this guards rows
+ * generated before that rule.
+ */
 const MIN_DROP_GP = 5000;
 
 const context = (key: WrappedStatKey, s: WrappedStat): string =>
@@ -352,7 +356,6 @@ function memberSlides(d: WrappedData): Slide[] {
 	if (s.drops) {
 		const since = monthOf(clan?.drops?.since);
 		const features: Feature[] = [];
-		// Same 5k gp floor as the most common drop: a 150 gp cowhide is not a "biggest drop".
 		if (h.biggestDrop && h.biggestDrop.value >= MIN_DROP_GP) {
 			features.push({
 				t: 'item',
@@ -381,7 +384,7 @@ function memberSlides(d: WrappedData): Slide[] {
 			lines: [context('drops', s.drops)],
 			minis: mini('drop_value', s.drop_value),
 			features,
-			note: `Only counts drops Dink tracked automatically during events${since ? ` (since ${since})` : ''} — not manual submissions, and not your whole loot tab.`
+			note: `Only counts drops of 100k gp or more that Dink tracked automatically${since ? ` (since ${since})` : ''} — not manual submissions, and not your whole loot tab.`
 		});
 	}
 

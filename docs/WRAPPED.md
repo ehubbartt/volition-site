@@ -34,8 +34,8 @@ stat/highlight is missing is skipped; a member with no row gets the intro and th
 env var to `all` to open it to every member, or to a comma-separated list of Discord ids to
 change the testers.
 
-The drops slide only features a biggest drop worth 5,000 gp or more (`MIN_DROP_GP` in
-`slides.ts`), matching the floor the SQL applies to `favouriteDrop`.
+The drops slide's footnote quotes the 100k floor — keep it in step with
+`vs_wrapped_min_drop_gp()`.
 
 To add a stat: add its key to `WRAPPED_STAT_KEYS` (server) and its entries to `TOTAL`, `LABEL`
 and `TITLES` in `slides.ts` (the `Record` types make the compiler list what's missing), then
@@ -95,7 +95,7 @@ by the modal (`who()` in `format.ts`), never as digits.
 | `event_tiles` | approved rows in `vs_submissions` (manual proof and auto Dink credits; `test` rows excluded), `vs_bingo_completions` and `vs_team_completions` (a team tile counts for the submitter only) | from Jun 10 |
 | `c4_pieces` | `vs_connect4_pieces.by_user_id` | Connect 4 events |
 | `bs_hits` | `vs_battleship_shots` where `hit` | Battleship events |
-| `drops` / `drop_value` | `vs_dink_drops` where the drop **counted** — `outcome` is `credited`, `partial`, `consumed` or `bomb` — and its event is not `unlisted` (test events); never Bones, the `/dink-check` self-test item. Drops that matched nothing (`no_tile`, `duplicate`, `timing`…) are stored but are not part of anyone's year | from Jun 28; **tracked drops only** (event tiles + Battleship value floor), not all loot |
+| `drops` / `drop_value` | `vs_dink_drops` rows worth at least `vs_wrapped_min_drop_gp()` (100,000 gp; defined in `vs_wrapped_member.sql`), not `reverted`, never Bones. The verdict (`outcome`) is deliberately ignored: most big drops are `no_tile` (2026: 23.7k of 24.7k rows), and filtering to credited drops lost 75% of the value | from Jun 28; **Dink-tracked drops only**, not all loot |
 | `lfg_parties` | `lfg_members` (distinct parties) | see `lfg_members.joined_at` |
 | `duel_wins` | `duel_notable` | **only duels of 100+ VP** are logged with a date |
 
@@ -108,8 +108,7 @@ which returns **every member in one call** (~438 rows). The generate step passes
 
 ## Personal highlights (`vs_wrapped_member.highlights`)
 
-`biggestDrop`, `favouriteDrop` (most frequent tracked item, counting only drops worth 5,000 gp or more — null
-when the member has none), `rarestPull` (highest TCG rarity,
+`biggestDrop`, `favouriteDrop` (most frequent tracked item among counted drops), `rarestPull` (highest TCG rarity,
 earliest on ties, elemental excluded), `voiceChannel`, `voiceMonth`, `lfgBoss`, `lfgBuddy` (the
 clanmate sharing the most LFG parties — kept even if they left: `inClan` is false and `leftAt`
 is set, from `clan_leavers`, since leaving deletes the `players` row), `biggestCrateWin` (lowest-chance logged roll), `events`
