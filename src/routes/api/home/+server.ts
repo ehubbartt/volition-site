@@ -9,7 +9,7 @@ import {
 	buildPublicDirectory,
 	buildTaskSummary
 } from '$lib/server/homeData';
-import { latestWrappedYear } from '$lib/server/wrapped';
+import { latestWrappedYear, canSeeWrapped } from '$lib/server/wrapped';
 import type { RequestHandler } from './$types';
 
 // Data for the homepage, split into independently-fetched parts so the fast ones
@@ -25,9 +25,10 @@ export const GET: RequestHandler = publicEndpoint(async (user, event) => {
 				// sees their new entry immediately.
 				microCached(`home:calendar:${admin}`, 15_000, () => loadCalendarItems(admin)),
 				buildStats(!!user),
-				// Newest generated Wrapped (null → no banner). Members only; a failed read
+				// Newest generated Wrapped (null → no banner). Only for members allowed to
+				// open it (testers for now — see canSeeWrapped); a failed read
 				// (table not applied on this database yet) just hides the banner.
-				user ? latestWrappedYear().catch(() => null) : null
+				canSeeWrapped(user) ? latestWrappedYear().catch(() => null) : null
 			]);
 			return { calendar, stats, wrappedYear };
 		}

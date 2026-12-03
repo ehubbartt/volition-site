@@ -58,7 +58,7 @@
 
 	function onStageClick(e: MouseEvent) {
 		if (Date.now() < swallowClickUntil || !stage) return;
-		if ((e.target as HTMLElement).closest('button, a, [data-nostep]')) return;
+		if ((e.target as HTMLElement).closest('button, a')) return;
 		const rect = stage.getBoundingClientRect();
 		if (e.clientX - rect.left < rect.width * 0.3) prev();
 		else next();
@@ -271,7 +271,7 @@
 								</div>
 							{:else if f.t === 'boards'}
 								{@const board = f.boards[Math.min(boardIdx, f.boards.length - 1)]}
-								<div class="boards" data-nostep>
+								<div class="boards">
 									<div class="tabs" role="tablist">
 										{#each f.boards as b, j (b.label)}
 											<button
@@ -874,9 +874,6 @@
 	}
 
 	/* ── leaderboards ── */
-	.boards {
-		cursor: default;
-	}
 	.tabs {
 		display: flex;
 		flex-wrap: wrap;
@@ -1098,6 +1095,57 @@
 			width: 100vw;
 			height: 100dvh;
 			border: none;
+		}
+	}
+
+	/* Short screens (small phones, landscape laptops): tighten rather than scroll. */
+	@media (max-height: 720px) {
+		.wr-slide {
+			gap: 0.4rem;
+			padding-top: 0.5rem;
+		}
+		.kicker {
+			margin-top: 0;
+			font-size: 1.05rem;
+		}
+		.hero-num {
+			font-size: clamp(2.8rem, 15vw, 3.8rem);
+		}
+		.hero-label {
+			font-size: 1.15rem;
+		}
+		.line {
+			font-size: 0.95rem;
+		}
+		.mini {
+			padding: 0.35rem 0.3rem;
+		}
+		.mini-num {
+			font-size: 1.3rem;
+		}
+		.flip {
+			width: 82px;
+		}
+		.item-icon {
+			width: 48px;
+			height: 48px;
+		}
+		.intro-logo {
+			width: min(36%, 140px);
+		}
+		.chip {
+			padding: 0.15rem 0.5rem;
+			font-size: 0.85rem;
+		}
+		.total {
+			padding: 0.4rem 0.3rem;
+		}
+		.total-num {
+			font-size: 1.45rem;
+		}
+		.board li,
+		.moments li {
+			padding: 0.38rem 0.6rem;
 		}
 	}
 

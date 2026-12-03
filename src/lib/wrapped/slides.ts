@@ -178,7 +178,10 @@ const days = (hours: number): string | null => {
 	return d >= 10 ? int(d) : d.toFixed(1);
 };
 
-/** The stat the member places best in (by rank relative to how many have it). */
+/**
+ * The stat the member places best in (by rank relative to how many have it), if
+ * that is at least a top-half placing.
+ */
 export function bestStat(
 	stats: Partial<Record<WrappedStatKey, WrappedStat>>
 ): { key: WrappedStatKey; stat: WrappedStat } | null {
@@ -190,7 +193,8 @@ export function bestStat(
 			best = { key, stat, score };
 		}
 	}
-	return best;
+	// A title is for a strong showing: nothing in the top half, no title.
+	return best && best.score <= 0.5 ? best : null;
 }
 
 function memberSlides(d: WrappedData): Slide[] {

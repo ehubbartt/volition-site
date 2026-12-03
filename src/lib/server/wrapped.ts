@@ -1,10 +1,25 @@
 import { db } from './db';
 import { microCached } from './microCache';
+import { env } from '$env/dynamic/private';
 import { isAdmin, type SessionUser } from './auth';
 
 // Read side of Volition Wrapped (see docs/WRAPPED.md). Everything is pregenerated
 // into vs_wrapped_snapshots — one row per (year, member) plus a 'clan' row — so this
 // only ever reads two rows. It must NEVER call the vs_wrapped_* counting functions.
+
+// Who may open Wrapped. While it is being tested it is limited to the Discord ids
+// below; set WRAPPED_ACCESS=all to open it to every member, or to a comma-separated
+// list of Discord ids to change the testers, without a code change. This is the
+// gate for BOTH the home banner and the /api/wrapped read.
+const WRAPPED_TESTERS = ['172117551524872192'];
+
+export function canSeeWrapped(user: SessionUser | null): boolean {
+	if (!user) return false;
+	const setting = (env.WRAPPED_ACCESS ?? '').trim();
+	if (setting.toLowerCase() === 'all') return true;
+	const ids = setting ? setting.split(',').map((id) => id.trim()).filter(Boolean) : WRAPPED_TESTERS;
+	return ids.includes(user.discord_id);
+}
 
 export interface WrappedStat {
 	value: number;

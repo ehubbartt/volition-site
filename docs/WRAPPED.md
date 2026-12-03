@@ -29,6 +29,11 @@ if they left) → crates & duels → the member's **title** (from the stat they 
 `bestStat`) → clan totals → clan top-5 boards → moments → the screenshot card. A slide whose
 stat/highlight is missing is skipped; a member with no row gets the intro and the clan slides.
 
+**Access (testing):** `canSeeWrapped` in `src/lib/server/wrapped.ts` gates both the banner and
+`/api/wrapped` (403). Until it opens it allows one tester Discord id; set the `WRAPPED_ACCESS`
+env var to `all` to open it to every member, or to a comma-separated list of Discord ids to
+change the testers.
+
 To add a stat: add its key to `WRAPPED_STAT_KEYS` (server) and its entries to `TOTAL`, `LABEL`
 and `TITLES` in `slides.ts` (the `Record` types make the compiler list what's missing), then
 place it on a slide.
