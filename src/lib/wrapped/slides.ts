@@ -590,6 +590,39 @@ function clanSlides(d: WrappedData): Slide[] {
 			features: [{ t: 'moments', items: moments }]
 		});
 	}
+	// ── TCG: first to complete each set ──
+	const firsts = clan.tcg?.firsts;
+	const sets = (firsts?.sets ?? []).filter((x) => x?.name);
+	if (sets.length) {
+		const line = (f: { name: string; at?: string } | null | undefined, done: number): string => {
+			if (!f) return 'Nobody yet — still up for grabs.';
+			const when = shortDate(f.at);
+			const others = done - 1;
+			return `${cap(who(f.name))}${when ? `, on ${when}` : ''}${others > 0 ? ` — ${int(others)} more ${others === 1 ? 'has' : 'have'} finished it since` : ''}.`;
+		};
+		const items = sets.map((x) => ({
+			icon: '🃏',
+			title: `First to complete ${x.name}`,
+			body: line(x.first, x.completed)
+		}));
+		if (sets.length > 1) {
+			items.push({
+				icon: '👑',
+				title: 'First to complete both',
+				body: line(firsts?.both?.first, firsts?.both?.completed ?? 0)
+			});
+		}
+		out.push({
+			...base,
+			id: 'clan-tcg-firsts',
+			accent: C.purple,
+			fx: 'cards',
+			kicker: 'Every card. Every finish.',
+			title: 'First to finish the sets',
+			features: [{ t: 'moments', items }],
+			note: 'A set is complete with every card in every finish it comes in.'
+		});
+	}
 	return out;
 }
 

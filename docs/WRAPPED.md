@@ -26,7 +26,7 @@ colour, background effect and reveal, then the clan's year, then a screenshot ca
 Slide order: intro (name, year, "so far — as of …" while the year runs) → bossing → XP →
 events → TCG (card flip to the rarest pull) → voice → event drops → LFG (buddy, noted gently
 if they left) → crates & duels → the member's **title** (from the stat they place best in,
-`bestStat`) → clan totals → clan top-5 boards → moments → the screenshot card. A slide whose
+`bestStat`) → clan totals → clan top-5 boards → moments → TCG set firsts → the screenshot card. A slide whose
 stat/highlight is missing is skipped; a member with no row gets the intro and the clan slides.
 
 **Access:** open to every signed-in member. `canSeeWrapped` in `src/lib/server/wrapped.ts` gates
@@ -64,6 +64,17 @@ their own, an unmatched name still counts toward totals and ranks. Re-runnable a
 year is running the window is "the year so far"; generate once after Jan 1 to freeze it.
 If step 1 outlives the API's statement timeout, run `select vs_wrapped_generate(2026);` in the SQL
 editor and call the endpoint with `&skipDb=1` for the WOM step.
+
+### TCG set firsts
+
+The clan row's `tcg.firsts` says who completed each of the first two TCG sets first, and who
+completed both first. A **set** is a released, non-elemental pack; the two used are the two
+that were opened earliest. **Complete** is every card in every finish it can roll (the Collection
+tab's 100%). The generate step works out the required `(card, finish)` slots with
+`possibleFinishes` (`tcgSetSlots` in `wrappedGenerate.ts`) and passes them to
+`vs_wrapped_apply_tcg_firsts` (`db/functions/vs_wrapped_tcg_firsts.sql`), which reads
+`vs_pack_open_cards`: a member's time for a set is when they pulled their last missing slot.
+Only pack pulls count. The generate result reports the sets it used under `tcgFirsts`.
 
 ## The functions (`db/functions/`, applied by hand)
 

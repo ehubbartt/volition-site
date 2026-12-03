@@ -118,6 +118,11 @@ export interface WrappedClan {
 		byRarity?: Record<string, number>;
 		top?: Top<'cards'>;
 		firstSr?: { name: string; card: string; at?: string } | null;
+		/** Who completed each of the first two sets (every card in every finish) first. */
+		firsts?: {
+			sets?: { set: number; name: string; slots: number; completed: number; first: { name: string; at?: string } | null }[];
+			both?: { completed: number; first: { name: string; at?: string } | null };
+		};
 	};
 	events?: {
 		run?: number;

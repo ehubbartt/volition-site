@@ -7,10 +7,14 @@
 //   2. WiseOldMan's group gains for EHB and XP, which the database can't fetch itself. One
 //      call per metric returns the whole clan; vs_wrapped_apply_wom ranks it, matches each
 //      name to a member and merges it in as stats.ehb / stats.xp (+ the clan totals).
-// Safe to re-run at any time — step 1 replaces the year, step 2 overwrites its own keys.
+//   3. Who completed each of the first two TCG sets first. Which finishes a card can roll
+//      is site logic (finishVariants.ts), so the required slots are worked out here and
+//      handed to vs_wrapped_apply_tcg_firsts, which reads the pull history.
+// Safe to re-run at any time — step 1 replaces the year, steps 2 and 3 overwrite their own keys.
 
 import { db } from './db';
 import { womGet } from './womClient';
+import { possibleFinishes, type PackFinishConfig } from '$lib/cards/finishVariants';
 
 const WOM_CLAN_ID = 4765;
 
@@ -22,9 +26,82 @@ export interface WrappedGenerateResult {
 	to: string | null;
 	members: number | null;
 	wom: Record<'ehb' | 'xp', { ranked: number; matchedMembers: number } | { error: string }>;
+	/** Step 3: the two sets used and how many slots each needs, or why it didn't run. */
+	tcgFirsts: { sets: { name: string; slots: number }[] } | { error: string };
 	/** Step 1's failure, if any — step 2 still runs against whatever rows exist. */
 	dbError: string | null;
 	ms: number;
+}
+
+// The two oldest regular TCG sets and every (card, finish) slot each needs for 100%.
+// A "set" is a released, non-elemental pack; age is when it was first opened. Throws on a
+// read failure so the caller can report it instead of writing a half-built answer.
+async function tcgSetSlots(): Promise<{
+	names: Record<string, string>;
+	slots: { set: number; card: string; finish: string }[];
+}> {
+	const sb = db();
+	const { data: packs, error: pErr } = await sb
+		.from('vs_card_packs')
+		.select('id, name, slot_finishes, slot_weights, rarity_weights')
+		.eq('released', true)
+		.eq('elemental', false);
+	if (pErr) throw new Error(pErr.message);
+
+	type Pack = PackFinishConfig & { id: string; name: string };
+	const dated: { pack: Pack; first: string }[] = [];
+	for (const pack of (packs ?? []) as Pack[]) {
+		const { data, error } = await sb
+			.from('vs_pack_opens')
+			.select('opened_at')
+			.eq('pack_id', pack.id)
+			.order('opened_at', { ascending: true })
+			.limit(1);
+		if (error) throw new Error(error.message);
+		const first = data?.[0]?.opened_at as string | undefined;
+		if (first) dated.push({ pack, first }); // a never-opened pack is not a set yet
+	}
+	dated.sort((a, b) => a.first.localeCompare(b.first));
+	const sets = dated.slice(0, 2).map((d) => d.pack);
+
+	const names: Record<string, string> = {};
+	const slots: { set: number; card: string; finish: string }[] = [];
+	for (const [i, pack] of sets.entries()) {
+		names[String(i + 1)] = pack.name;
+		const { data: cards, error } = await sb
+			.from('vs_cards')
+			.select('id, rarity, full_art')
+			.eq('pack_id', pack.id);
+		if (error) throw new Error(error.message);
+		for (const c of (cards ?? []) as { id: string; rarity: string; full_art: boolean | null }[]) {
+			for (const finish of possibleFinishes({ full_art: c.full_art, rarity: c.rarity, pack })) {
+				slots.push({ set: i + 1, card: c.id, finish });
+			}
+		}
+	}
+	return { names, slots };
+}
+
+async function applyTcgFirsts(year: number, to: string): Promise<WrappedGenerateResult['tcgFirsts']> {
+	try {
+		const { names, slots } = await tcgSetSlots();
+		if (!slots.length) return { error: 'No released TCG set has been opened yet.' };
+		const { error } = await db().rpc('vs_wrapped_apply_tcg_firsts', {
+			p_year: year,
+			p_slots: slots,
+			p_names: names,
+			p_to: to
+		});
+		if (error) return { error: error.message };
+		return {
+			sets: Object.entries(names).map(([n, name]) => ({
+				name,
+				slots: slots.filter((s) => s.set === Number(n)).length
+			}))
+		};
+	} catch (e) {
+		return { error: e instanceof Error ? e.message : String(e) };
+	}
 }
 
 async function fetchGains(metric: 'ehb' | 'overall', from: string, to: string) {
@@ -77,5 +154,7 @@ export async function generateWrapped(year: number, opts: { skipDb?: boolean } =
 			: (data as { ranked: number; matchedMembers: number });
 	}
 
-	return { year, from, to, members, wom, dbError, ms: Date.now() - started };
+	const tcgFirsts = await applyTcgFirsts(year, to);
+
+	return { year, from, to, members, wom, tcgFirsts, dbError, ms: Date.now() - started };
 }
